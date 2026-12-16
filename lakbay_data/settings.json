@@ -1,0 +1,12 @@
+{
+  "companyName": "Lakbay Voyage Travel and Tours",
+  "contactEmail": "lakbayvoyage@gmail.com",
+  "contactPhone": "09920298194",
+  "officeAddress": "Hayes Street, Cagayan de Oro",
+  "officeHours": "Mon to Sat, 8:00 AM to 6:00 PM",
+  "currency": "PHP",
+  "defaultTaxRatePercent": 5,
+  "autoBackupEnabled": true,
+  "paymentModeNotice": "Demonstration Simulation Only - Never enter real card numbers, CVVs, PINs, or OTPs.",
+  "updatedAt": "2026-12-17 01:48:35"
+}

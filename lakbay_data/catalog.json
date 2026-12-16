@@ -1,0 +1,121 @@
+{
+  "hotels": [
+    {
+      "id": "HTL-001",
+      "name": "Boracay Horizon Beach Resort",
+      "location": "Boracay, Aklan",
+      "roomType": "Deluxe Ocean View",
+      "ratePerNight": 4800,
+      "amenities": "Breakfast included, beachfront pool, airport shuttle"
+    },
+    {
+      "id": "HTL-002",
+      "name": "El Nido Lagoon Suites",
+      "location": "El Nido, Palawan",
+      "roomType": "Lagoon Garden Villa",
+      "ratePerNight": 6200,
+      "amenities": "Daily breakfast, kayak access, tour desk"
+    },
+    {
+      "id": "HTL-003",
+      "name": "Bohol Panglao Palm Retreat",
+      "location": "Panglao, Bohol",
+      "roomType": "Superior Poolside Room",
+      "ratePerNight": 3900,
+      "amenities": "Daily breakfast, Panglao beach shuttle, Wi-Fi"
+    },
+    {
+      "id": "HTL-004",
+      "name": "Cebu Bayfront Grand Hotel",
+      "location": "Cebu City, Cebu",
+      "roomType": "Executive City Suite",
+      "ratePerNight": 3400,
+      "amenities": "City center access, breakfast buffet, fitness lounge"
+    },
+    {
+      "id": "HTL-005",
+      "name": "Siargao Cloud Horizon Villas",
+      "location": "General Luna, Siargao",
+      "roomType": "Surfside Loft",
+      "ratePerNight": 4500,
+      "amenities": "Board storage, daily breakfast, motorbike rental desk"
+    }
+  ],
+  "flights": [
+    {
+      "id": "FLT-SA101",
+      "airline": "Sampaguita Air",
+      "flightNo": "SA 101",
+      "origin": "Manila (MNL)",
+      "destination": "Cebu (CEB)",
+      "departureTime": "06:30",
+      "arrivalTime": "08:00",
+      "duration": "1h 30m Direct",
+      "baseFare": 3450,
+      "taxesFees": 350
+    },
+    {
+      "id": "FLT-IW205",
+      "airline": "Island Wings",
+      "flightNo": "IW 205",
+      "origin": "Manila (MNL)",
+      "destination": "Cebu (CEB)",
+      "departureTime": "10:15",
+      "arrivalTime": "11:50",
+      "duration": "1h 35m Direct",
+      "baseFare": 2980,
+      "taxesFees": 320
+    },
+    {
+      "id": "FLT-PP330",
+      "airline": "Pearl Pacific",
+      "flightNo": "PP 330",
+      "origin": "Manila (MNL)",
+      "destination": "Cebu (CEB)",
+      "departureTime": "15:40",
+      "arrivalTime": "17:10",
+      "duration": "1h 30m Direct",
+      "baseFare": 3890,
+      "taxesFees": 380
+    }
+  ],
+  "vessels": [
+    {
+      "id": "VSL-001",
+      "vesselName": "MV Sample Voyager",
+      "cabinClass": "Tourist Class",
+      "departurePort": "Cebu Port",
+      "arrivalPort": "Tagbilaran Port",
+      "departureTime": "06:00",
+      "arrivalTime": "08:00",
+      "duration": "2h 00m",
+      "baseFare": 650,
+      "taxesFees": 50
+    },
+    {
+      "id": "VSL-002",
+      "vesselName": "MV Dagat Demo",
+      "cabinClass": "Tourist Class",
+      "departurePort": "Cebu Port",
+      "arrivalPort": "Tagbilaran Port",
+      "departureTime": "09:30",
+      "arrivalTime": "11:40",
+      "duration": "2h 10m",
+      "baseFare": 720,
+      "taxesFees": 50
+    },
+    {
+      "id": "VSL-003",
+      "vesselName": "MV Pearl Sample",
+      "cabinClass": "Business Class",
+      "departurePort": "Cebu Port",
+      "arrivalPort": "Tagbilaran Port",
+      "departureTime": "14:00",
+      "arrivalTime": "16:00",
+      "duration": "2h 00m",
+      "baseFare": 890,
+      "taxesFees": 60
+    }
+  ],
+  "updatedAt": "2026-12-17 01:48:35"
+}

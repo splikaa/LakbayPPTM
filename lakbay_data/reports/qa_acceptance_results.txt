@@ -1,0 +1,46 @@
+LAKBAY VOYAGE - DESKTOP POWERPOINT ACCEPTANCE TEST REPORT
+================================================================
+Executed At  : 2026-12-17 01:48:36
+PowerPoint   : 16.0 (Lakbay-Voyage_v05.pptm)
+Slide Count  : 61
+
+[PASS] CUST-01 Register Customer Account
+[PASS] CUST-02 Login as Guest
+[PASS] CUST-03 Submit Guest Inquiry (Status=NEW) (LV-INQ-2026-0001)
+[PASS] CUST-04 Verify Inquiry Persisted on Disk (Ref=LV-INQ-2026-0001)
+[PASS] CUST-05 Submit Tour Package Reservation (LV-RES-2026-0001)
+[PASS] CUST-06 Submit Airline, Maritime & Hotel Reservations (LV-RES-2026-0002, LV-RES-2026-0003, LV-RES-2026-0004)
+[PASS] CUST-07 Submit Demo Payment Reference (Pending Verification, Separate from Booking) (LV-PAY-2026-0001)
+[PASS] CUST-08 Booking Status (SUBMITTED) Separate from Payment Status (PENDING VERIFICATION) (Booking=SUBMITTED, Pay=PENDING VERIFICATION)
+[PASS] SEC-01 Guest Blocked from Inquiry Approval in VBA (Blocked: You do not have permission to set inquiry status to APPROVED.)
+[PASS] SEC-02 Guest Blocked from User Management in VBA (Blocked: Administrator permission is required.)
+[PASS] FD-01 Login as Front Desk Staff (Role=FRONT_DESK)
+[PASS] FD-02 Customer Inquiry Appears in Front Desk Queue (Matched=1)
+[PASS] FD-03 Front Desk Adds Internal Staff Note (Saved internal note)
+[PASS] FD-04 Front Desk Updates Inquiry Status to IN REVIEW (Status=IN REVIEW)
+[PASS] FD-05 Front Desk Blocked from Final Inquiry Approval & User Mgmt (Blocked in modRoles)
+[PASS] FD-06 Front Desk Sees Booking, Marks UNDER REVIEW & Records Check-In (Status=UNDER REVIEW, CHECKED IN)
+[PASS] MGR-01 Login as Manager (Role=MANAGER)
+[PASS] MGR-02 Manager Approves Customer Inquiry (Status=APPROVED)
+[PASS] MGR-03 Manager Confirms Reservation (Separate from Payment) (Status=CONFIRMED)
+[PASS] MGR-04 Manager Verifies Payment as PAID (PaymentStatus=PAID)
+[PASS] MGR-05 Manager Generates & Exports Operational Report (c:\Users\Gameiun PeSoNet\pptm-VBA\working\lakbay_data\reports\lakbay_summary_report_20261217_014839.txt)
+[PASS] MGR-06 Manager Blocked from User Administration (Administrator permission is required.)
+[PASS] ADM-01 Login as Administrator (Role=ADMIN)
+[PASS] ADM-02 Admin Creates New Front Desk Staff Account (LV-USR-0006)
+[PASS] ADM-03 Admin Assigns Role Change (FRONT_DESK -> MANAGER) (Assigned MANAGER to LV-USR-0006)
+[PASS] ADM-04 Admin Views Audit Logs & All System Records (AuditEvents=28)
+[PASS] STAT-01 Customer Logs Back In (User=qa_guest_014836)
+[PASS] STAT-02 Customer Sees Updated APPROVED Inquiry Status & Internal Notes Hidden (ApprovedFound=True, InternalNotesStripped=True)
+[PASS] STAT-03 Customer Sees CONFIRMED Booking Status & PAID Payment Status (Ref=LV-RES-2026-0001)
+[PASS] VAL-01 Reject Invalid Email & Missing Required Fields (Rejected cleanly)
+[PASS] VAL-02 Payment Guard Blocks Raw 16-Digit Card Number (Do not enter real payment card numbers. Enter a demonstration transaction reference (for example, GCASH-2026-8841).)
+[PASS] VAL-03 Reject Past Travel Date & Zero Guests (Rejected cleanly)
+[PASS] UI-01 All 6 Lakbay-Styled UserForms Load & Unload Cleanly (frmTravelInput, frmMyAccount, frmInquiryManager, frmReservationManager, frmUserManager, frmAdminCenter)
+[PASS] UI-02 Live Dashboard KPI Refresh Populates Admin Slide (UsersKPI=6 / 6)
+[PASS] UI-03 All 28 Original ActiveX Shapes Preserved (Dual-Mode Fallback Active) (ActiveXShapes=28, HostActiveXEnabled=False)
+[PASS] UI-04 Dynamic Session-Aware Navbar Sync (Admin, Guest, Logged-Out) (Admin=True, Guest=True, LoggedOut=True)
+[PASS] UI-05 UserForm Move & Resize Lock Active on Live HWND (SC_MOVE & SC_SIZE stripped=True)
+
+================================================================
+SUMMARY: PASSED = 37 | FAILED = 0

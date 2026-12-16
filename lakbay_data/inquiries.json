@@ -1,0 +1,27 @@
+[
+  {
+    "inquiryRef": "LV-INQ-2026-0001",
+    "guestUserId": "LV-USR-0005",
+    "fullName": "QA Traveler 014836",
+    "email": "qa_guest_014836@example.com",
+    "contactNumber": "09175551234",
+    "category": "Tour Packages",
+    "subject": "Boracay Group Quote 014836",
+    "message": "Requesting a quote for 4 travelers.",
+    "status": "APPROVED",
+    "submittedAt": "2026-12-17 01:48:36",
+    "updatedAt": "2026-12-17 01:48:39",
+    "assignedTo": "manager",
+    "decisionBy": "manager (MANAGER)",
+    "decisionAt": "2026-12-17 01:48:39",
+    "decisionReason": "Group quote approved for 4 guests.",
+    "internalNotes": [
+      {
+        "author": "frontdesk",
+        "role": "FRONT_DESK",
+        "timestamp": "2026-12-17 01:48:38",
+        "note": "INTERNAL-SECRET-NOTE-014836: verify group rate."
+      }
+    ]
+  }
+]

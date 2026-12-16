@@ -1,0 +1,17 @@
+# Intermediate build snapshots and runtime working folder
+working/
+
+# Local AI workspace skills and third-party vendor reference repos
+.agents/
+vendor/
+
+# Auto-generated rolling backups and error logs
+lakbay_data/backups/
+lakbay_data/error.log
+
+# Office temporary lock files and OS metadata
+~$*
+*.tmp
+Thumbs.db
+Desktop.ini
+.DS_Store

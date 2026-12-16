@@ -1,0 +1,20 @@
+[
+  {
+    "paymentRef": "LV-PAY-2026-0001",
+    "reservationRef": "LV-RES-2026-0001",
+    "guestUserId": "LV-USR-0005",
+    "customerName": "QA Traveler 014836",
+    "category": "Tour Packages",
+    "serviceTitle": "Boracay Sunset Escape",
+    "amountDue": 38850,
+    "paymentMethod": "GCash",
+    "accountName": "QA Traveler",
+    "transactionRef": "GCASH-DEMO-014836",
+    "paymentNotes": "QA demo ref",
+    "paymentStatus": "PAID",
+    "submittedAt": "2026-12-17 01:48:37",
+    "verifiedBy": "manager (MANAGER)",
+    "verifiedAt": "2026-12-17 01:48:39",
+    "verificationNotes": "Verified demo GCash ref."
+  }
+]
