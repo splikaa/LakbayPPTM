@@ -3,18 +3,16 @@ Option Explicit
 
 ' =============================================================================
 ' Module: modVbeBootstrap
-' Purpose: Builds all 6 Lakbay-styled MSForms UserForms with native Designer
-'          controls, imports all 23 standard .bas modules, wires the 6 existing
-'          slide code-behind modules, and exports authentic .frm/.frx files.
-' Note:    Uses late-bound VBProject objects (no VBIDE reference required).
-'          Can be run once from PowerPoint VBE or automated when AccessVBOM=1.
+' Purpose: Imports class modules and standard .bas modules, builds all 7
+'          Lakbay-styled MSForms UserForms with vertical-middle inputs and
+'          aligned headers, wires slide code-behind, and exports .frm/.frx.
 ' =============================================================================
 
 Public Sub RunBootstrapInstall()
     InstallAllLakbayVbaComponents ""
 End Sub
 
-Public Sub RebuildAllSixUserFormsInPlace()
+Public Sub RebuildAllUserFormsInPlace()
     Dim vbp As Object
     Dim baseDir As String
     Dim expDir As String
@@ -25,6 +23,7 @@ Public Sub RebuildAllSixUserFormsInPlace()
     Set vbp = ActivePresentation.VBProject
 
     BuildFrmTravelInput vbp, baseDir & "\forms\frmTravelInput.vba"
+    BuildFrmDatePicker vbp, baseDir & "\forms\frmDatePicker.vba"
     BuildFrmMyAccount vbp, baseDir & "\forms\frmMyAccount.vba"
     BuildFrmInquiryManager vbp, baseDir & "\forms\frmInquiryManager.vba"
     BuildFrmReservationManager vbp, baseDir & "\forms\frmReservationManager.vba"
@@ -33,7 +32,7 @@ Public Sub RebuildAllSixUserFormsInPlace()
 
     expDir = baseDir & "\forms_exported"
     EnsureDir expDir
-    frmNames = Array("frmTravelInput", "frmMyAccount", "frmInquiryManager", "frmReservationManager", "frmUserManager", "frmAdminCenter")
+    frmNames = Array("frmTravelInput", "frmDatePicker", "frmMyAccount", "frmInquiryManager", "frmReservationManager", "frmUserManager", "frmAdminCenter")
     For Each fName In frmNames
         vbp.VBComponents(CStr(fName)).Export expDir & "\" & CStr(fName) & ".frm"
     Next fName
@@ -45,6 +44,7 @@ End Sub
 Public Sub InstallAllLakbayVbaComponents(Optional ByVal srcRootPath As String = "")
     Dim vbp As Object
     Dim baseDir As String
+    Dim clsMods As Variant
     Dim mods As Variant
     Dim mName As Variant
     Dim slideNames As Variant
@@ -59,7 +59,14 @@ Public Sub InstallAllLakbayVbaComponents(Optional ByVal srcRootPath As String = 
 
     Set vbp = ActivePresentation.VBProject
 
-    ' 1. Import/Replace all standard modules
+    ' 1. Import/Replace helper class modules
+    clsMods = Array("clsInputBoxFocus", "clsCalDayBtn")
+    For Each mName In clsMods
+        RemoveComponentIfExists vbp, CStr(mName)
+        vbp.VBComponents.Import baseDir & "\" & CStr(mName) & ".cls"
+    Next mName
+
+    ' 2. Import/Replace all standard modules
     mods = Array("modConstants", "modUtilities", "modValidation", "modReferenceNumbers", _
                  "modDataStorage", "modAuditLogs", "modRoles", "modAuthentication", _
                  "modUsers", "modNavigation", "modDashboard", "modMain", _
@@ -72,26 +79,27 @@ Public Sub InstallAllLakbayVbaComponents(Optional ByVal srcRootPath As String = 
         vbp.VBComponents.Import baseDir & "\" & CStr(mName) & ".bas"
     Next mName
 
-    ' 2. Build all 6 Lakbay-styled UserForms with native Designer controls
+    ' 3. Build all 7 Lakbay-styled UserForms with native Designer controls
     BuildFrmTravelInput vbp, baseDir & "\forms\frmTravelInput.vba"
+    BuildFrmDatePicker vbp, baseDir & "\forms\frmDatePicker.vba"
     BuildFrmMyAccount vbp, baseDir & "\forms\frmMyAccount.vba"
     BuildFrmInquiryManager vbp, baseDir & "\forms\frmInquiryManager.vba"
     BuildFrmReservationManager vbp, baseDir & "\forms\frmReservationManager.vba"
     BuildFrmUserManager vbp, baseDir & "\forms\frmUserManager.vba"
     BuildFrmAdminCenter vbp, baseDir & "\forms\frmAdminCenter.vba"
 
-    ' 3. Wire existing 6 Slide document code-behind modules (preserving all ActiveX declarations)
+    ' 4. Wire existing 6 Slide document code-behind modules (preserving ActiveX declarations)
     slideNames = Array("Slide20", "Slide43", "Slide46", "Slide49", "Slide51", "Slide56")
     For Each sName In slideNames
         ReplaceSlideCode vbp, CStr(sName), baseDir & "\slides\" & CStr(sName) & ".vba"
     Next sName
 
-    ' 4. Export built native UserForms (.frm + .frx) to exports/vba_src/forms_exported/
+    ' 5. Export built native UserForms (.frm + .frx) to exports/vba_src/forms_exported/
     Dim expDir As String
     expDir = baseDir & "\forms_exported"
     EnsureDir expDir
     Dim frmNames As Variant, fName As Variant
-    frmNames = Array("frmTravelInput", "frmMyAccount", "frmInquiryManager", "frmReservationManager", "frmUserManager", "frmAdminCenter")
+    frmNames = Array("frmTravelInput", "frmDatePicker", "frmMyAccount", "frmInquiryManager", "frmReservationManager", "frmUserManager", "frmAdminCenter")
     For Each fName In frmNames
         vbp.VBComponents(CStr(fName)).Export expDir & "\" & CStr(fName) & ".frm"
     Next fName
@@ -145,7 +153,7 @@ Private Function CreateFreshForm(ByVal vbp As Object, ByVal formName As String, 
     Else
         Set d = uf.Designer
         On Error Resume Next
-        Do While d.Controls.Count > 0 And guard < 200
+        Do While d.Controls.Count > 0 And guard < 300
             guard = guard + 1
             d.Controls.Remove d.Controls(0).Name
         Loop
@@ -188,54 +196,112 @@ Private Function AddLbl(ByVal container As Object, ByVal nm As String, ByVal cap
     Set AddLbl = c
 End Function
 
-Private Function AddTxt(ByVal container As Object, ByVal nm As String, _
-                        ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single, _
-                        Optional ByVal isMulti As Boolean = False, Optional ByVal isLocked As Boolean = False, _
-                        Optional ByVal pwdChar As String = "") As Object
+Private Function AddInputBox(ByVal container As Object, ByVal nm As String, _
+                             ByVal l As Single, ByVal t As Single, ByVal w As Single, _
+                             Optional ByVal h As Single = 24!, _
+                             Optional ByVal isMulti As Boolean = False, _
+                             Optional ByVal isLocked As Boolean = False, _
+                             Optional ByVal pwdChar As String = "") As Object
+    Dim bgLbl As Object
     Dim c As Object
+    Dim bgCol As Long
+
+    bgCol = IIf(isLocked, RGB(255, 250, 241), RGB(255, 255, 255))
+
+    Set bgLbl = container.Controls.Add("Forms.Label.1", "lblBg_" & nm, True)
+    bgLbl.Caption = ""
+    bgLbl.Left = l: bgLbl.Top = t: bgLbl.Width = w: bgLbl.Height = h
+    bgLbl.BackStyle = 1
+    bgLbl.BackColor = bgCol
+    bgLbl.SpecialEffect = 0
+    bgLbl.BorderStyle = 1
+    bgLbl.BorderColor = RGB(201, 162, 77)
+
     Set c = container.Controls.Add("Forms.TextBox.1", nm, True)
-    c.Left = l: c.Top = t: c.Width = w: c.Height = h
     c.Font.Name = "Calibri": c.Font.Size = 10
-    c.BackColor = IIf(isLocked, RGB(255, 250, 241), RGB(255, 255, 255))
+    c.BackColor = bgCol
     c.ForeColor = RGB(43, 38, 34)
-    c.SpecialEffect = 0 ' fmSpecialEffectFlat
-    c.BorderStyle = 1
-    c.BorderColor = RGB(201, 162, 77)
+    c.SpecialEffect = 0
+    c.BorderStyle = 0
     c.SelectionMargin = False
     If isMulti Then
+        c.Left = l + 5!: c.Top = t + 4!: c.Width = w - 10!: c.Height = h - 8!
         c.MultiLine = True
         c.WordWrap = True
-        c.ScrollBars = 2 ' fmScrollBarsVertical
+        c.ScrollBars = 2
+    Else
+        c.Left = l + 6!: c.Top = t + ((h - 14.5!) / 2!): c.Width = w - 12!: c.Height = 14.5!
     End If
     If isLocked Then c.Locked = True
     If Len(pwdChar) > 0 Then c.PasswordChar = pwdChar
-    Set AddTxt = c
+    c.ZOrder 0
+    Set AddInputBox = c
 End Function
 
-Private Function AddCbo(ByVal container As Object, ByVal nm As String, _
-                        ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As Object
+Private Function AddComboBoxBox(ByVal container As Object, ByVal nm As String, _
+                                ByVal l As Single, ByVal t As Single, ByVal w As Single, _
+                                Optional ByVal h As Single = 24!) As Object
+    Dim bgLbl As Object
     Dim c As Object
+
+    Set bgLbl = container.Controls.Add("Forms.Label.1", "lblBg_" & nm, True)
+    bgLbl.Caption = ""
+    bgLbl.Left = l: bgLbl.Top = t: bgLbl.Width = w: bgLbl.Height = h
+    bgLbl.BackStyle = 1
+    bgLbl.BackColor = RGB(255, 255, 255)
+    bgLbl.SpecialEffect = 0
+    bgLbl.BorderStyle = 1
+    bgLbl.BorderColor = RGB(201, 162, 77)
+
     Set c = container.Controls.Add("Forms.ComboBox.1", nm, True)
-    c.Left = l: c.Top = t: c.Width = w: c.Height = h
+    c.Left = l + 3!: c.Top = t + ((h - 17.5!) / 2!): c.Width = w - 5!: c.Height = 17.5!
     c.Font.Name = "Calibri": c.Font.Size = 10
     c.Style = 2 ' fmStyleDropDownList
     c.BackColor = RGB(255, 255, 255)
     c.ForeColor = RGB(43, 38, 34)
-    c.SpecialEffect = 0 ' fmSpecialEffectFlat
-    c.BorderStyle = 1
-    c.BorderColor = RGB(201, 162, 77)
-    Set AddCbo = c
+    c.SpecialEffect = 0
+    c.BorderStyle = 0
+    c.ZOrder 0
+    Set AddComboBoxBox = c
 End Function
+
+Private Sub AddTableHeaderRow(ByVal container As Object, ByVal prefix As String, _
+                              ByVal l As Single, ByVal t As Single, ByVal w As Single, _
+                              ByVal headersArr As Variant, ByVal widthsArr As Variant)
+    Dim bg As Object
+    Dim i As Long
+    Dim curX As Single
+    Dim colW As Single
+    Dim lbl As Object
+
+    Set bg = container.Controls.Add("Forms.Label.1", "lblHdrBg_" & prefix, True)
+    bg.Caption = ""
+    bg.Left = l: bg.Top = t: bg.Width = w: bg.Height = 18!
+    bg.BackStyle = 1
+    bg.BackColor = RGB(243, 232, 210)
+    bg.SpecialEffect = 0
+    bg.BorderStyle = 1
+    bg.BorderColor = RGB(201, 162, 77)
+
+    curX = l + 4!
+    For i = LBound(headersArr) To UBound(headersArr)
+        colW = CSng(widthsArr(i))
+        Set lbl = AddLbl(container, prefix & "_" & CStr(i), CStr(headersArr(i)), curX, t + 2.5!, colW - 2!, 13!, 8.5, True, "Calibri", RGB(107, 78, 46))
+        lbl.WordWrap = False
+        lbl.ZOrder 0
+        curX = curX + colW
+    Next i
+End Sub
 
 Private Function AddLst(ByVal container As Object, ByVal nm As String, _
                         ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As Object
     Dim c As Object
     Set c = container.Controls.Add("Forms.ListBox.1", nm, True)
     c.Left = l: c.Top = t: c.Width = w: c.Height = h
-    c.Font.Name = "Calibri": c.Font.Size = 9
+    c.Font.Name = "Calibri": c.Font.Size = 9.5
     c.BackColor = RGB(255, 255, 255)
     c.ForeColor = RGB(43, 38, 34)
-    c.SpecialEffect = 0 ' fmSpecialEffectFlat
+    c.SpecialEffect = 0
     c.BorderStyle = 1
     c.BorderColor = RGB(201, 162, 77)
     Set AddLst = c
@@ -264,7 +330,7 @@ Private Function AddFra(ByVal container As Object, ByVal nm As String, ByVal cap
     c.Font.Name = "Georgia": c.Font.Size = 9.5: c.Font.Bold = True
     c.BackColor = RGB(255, 250, 241)
     c.ForeColor = RGB(107, 78, 46)
-    c.SpecialEffect = 0 ' fmSpecialEffectFlat
+    c.SpecialEffect = 0
     c.BorderStyle = 1
     c.BorderColor = RGB(201, 162, 77)
     Set AddFra = c
@@ -274,293 +340,378 @@ End Function
 Private Sub BuildFrmTravelInput(ByVal vbp As Object, ByVal codePath As String)
     Dim uf As Object, d As Object
     Dim i As Long, colIdx As Long, rowIdx As Long, xPos As Single, yPos As Single
-    Set uf = CreateFreshForm(vbp, "frmTravelInput", "Lakbay Voyage - Travel Details", 516, 360)
+    Dim boxLbl As Object, tb As Object, cbo As Object, dateLbl As Object, dateBtn As Object
+
+    Set uf = CreateFreshForm(vbp, "frmTravelInput", "Lakbay Voyage - Travel Details", 596, 390)
     Set d = uf.Designer
 
-    AddLbl d, "lblHeaderBg", "", 0, 0, 520, 58, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
-    AddLbl d, "lblHeaderAccent", "", 0, 58, 520, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
-    AddLbl d, "lblTitle", "Travel Details", 22, 10, 460, 22, 14, True, "Georgia", RGB(255, 255, 255)
-    AddLbl d, "lblSubtitle", "Complete the required fields below.", 22, 34, 460, 16, 9, False, "Calibri", RGB(233, 217, 188)
+    AddLbl d, "lblHeaderBg", "", 0, 0, 600, 58, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
+    AddLbl d, "lblHeaderAccent", "", 0, 58, 600, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
+    AddLbl d, "lblTitle", "Travel Details", 22, 10, 500, 22, 14, True, "Georgia", RGB(255, 255, 255)
+    AddLbl d, "lblSubtitle", "Complete the required fields below.", 22, 34, 500, 16, 9, False, "Calibri", RGB(233, 217, 188)
 
     For i = 1 To 8
         colIdx = (i - 1) Mod 2
         rowIdx = (i - 1) \ 2
-        xPos = 22 + colIdx * 238
-        yPos = 74 + rowIdx * 50
-        AddLbl d, "lblF" & i, "Field " & i, xPos, yPos, 222, 14, 9, True, "Calibri", RGB(107, 78, 46)
-        AddTxt d, "txtF" & i, xPos, yPos + 16, 222, 21
-    Next i
-    AddCbo d, "cboMethod", 22, 90, 222, 21
-    For i = 4 To 8
-        AddCbo d, "cboF" & i, 22, 90, 222, 21
+        xPos = 22 + colIdx * 258
+        yPos = 74 + rowIdx * 54
+        AddLbl d, "lblF" & i, "Field " & i, xPos, yPos, 242, 14, 9, True, "Calibri", RGB(107, 78, 46)
+
+        Set boxLbl = d.Controls.Add("Forms.Label.1", "lblBoxF" & i, True)
+        boxLbl.Caption = ""
+        boxLbl.Left = xPos: boxLbl.Top = yPos + 16: boxLbl.Width = 242: boxLbl.Height = 24
+        boxLbl.BackStyle = 1
+        boxLbl.BackColor = RGB(255, 255, 255)
+        boxLbl.SpecialEffect = 0
+        boxLbl.BorderStyle = 1
+        boxLbl.BorderColor = RGB(201, 162, 77)
+
+        Set tb = d.Controls.Add("Forms.TextBox.1", "txtF" & i, True)
+        tb.Left = xPos + 6: tb.Top = yPos + 21.25: tb.Width = 230: tb.Height = 14.5
+        tb.Font.Name = "Calibri": tb.Font.Size = 10
+        tb.BackColor = RGB(255, 255, 255): tb.ForeColor = RGB(43, 38, 34)
+        tb.SpecialEffect = 0: tb.BorderStyle = 0: tb.SelectionMargin = False
+
+        Set cbo = d.Controls.Add("Forms.ComboBox.1", "cboF" & i, True)
+        cbo.Left = xPos + 3: cbo.Top = yPos + 19.5: cbo.Width = 237: cbo.Height = 17.5
+        cbo.Font.Name = "Calibri": cbo.Font.Size = 10
+        cbo.Style = 2: cbo.BackColor = RGB(255, 255, 255): cbo.ForeColor = RGB(43, 38, 34)
+        cbo.SpecialEffect = 0: cbo.BorderStyle = 0
+
+        Set dateLbl = AddLbl(d, "lblDateVal" & i, "", xPos + 7, yPos + 21.25, 188, 14.5, 10, False, "Calibri", RGB(43, 38, 34))
+        dateLbl.WordWrap = False
+        Set dateBtn = AddBtn(d, "cmdDate" & i, "Pick", xPos + 199, yPos + 17.5, 41.5, 21, RGB(143, 106, 42), RGB(255, 255, 255))
+        dateBtn.Font.Size = 8.5
     Next i
 
-    AddLbl d, "lblFooterDivider", "", 0, 276, 520, 1, 8, False, "Calibri", RGB(233, 217, 188), RGB(233, 217, 188)
-    AddLbl d, "lblFooterBg", "", 0, 277, 520, 52, 8, False, "Calibri", RGB(251, 241, 221), RGB(251, 241, 221)
-    AddLbl d, "lblNotice", "", 22, 289, 236, 28, 8.5, False, "Calibri", RGB(112, 96, 78)
-    AddBtn d, "cmdSubmit", "Submit", 270, 288, 114, 28, RGB(143, 106, 42), RGB(255, 255, 255)
-    AddBtn d, "cmdCancel", "Cancel", 394, 288, 88, 28, RGB(255, 255, 255), RGB(43, 38, 34)
+    AddLbl d, "lblFooterDivider", "", 0, 300, 600, 1, 8, False, "Calibri", RGB(233, 217, 188), RGB(233, 217, 188)
+    AddLbl d, "lblFooterBg", "", 0, 301, 600, 52, 8, False, "Calibri", RGB(251, 241, 221), RGB(251, 241, 221)
+    AddLbl d, "lblNotice", "", 22, 313, 260, 28, 8.5, False, "Calibri", RGB(112, 96, 78)
+    AddBtn d, "cmdSubmit", "Submit", 298, 312, 124, 28, RGB(143, 106, 42), RGB(255, 255, 255)
+    AddBtn d, "cmdCancel", "Cancel", 432, 312, 90, 28, RGB(255, 255, 255), RGB(43, 38, 34)
 
     LoadFormCode uf, codePath
 End Sub
 
-' --- Form 2: frmMyAccount ---
+' --- Form 2: frmDatePicker ---
+Private Sub BuildFrmDatePicker(ByVal vbp As Object, ByVal codePath As String)
+    Dim uf As Object, d As Object
+    Dim colIdx As Long, rowIdx As Long, idx As Long
+    Dim dowNames As Variant
+    Dim btn As Object
+
+    Set uf = CreateFreshForm(vbp, "frmDatePicker", "Lakbay Voyage - Select Date", 326, 342)
+    Set d = uf.Designer
+
+    AddLbl d, "lblHeaderBg", "", 0, 0, 330, 52, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
+    AddLbl d, "lblHeaderAccent", "", 0, 52, 330, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
+    AddLbl d, "lblTitle", "Select Date", 14, 8, 286, 20, 12.5, True, "Georgia", RGB(255, 255, 255)
+    AddLbl d, "lblSubtitle", "Calendar", 14, 29, 286, 15, 9, False, "Calibri", RGB(233, 217, 188)
+
+    AddBtn d, "cmdPrevMonth", "<", 15, 62, 26, 24, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddComboBoxBox d, "cboMonth", 47, 62, 130, 24
+    AddComboBoxBox d, "cboYear", 183, 62, 84, 24
+    AddBtn d, "cmdNextMonth", ">", 273, 62, 26, 24, RGB(251, 241, 221), RGB(43, 38, 34)
+
+    dowNames = Array("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+    For colIdx = 0 To 6
+        Set btn = AddLbl(d, "lblDow" & (colIdx + 1), CStr(dowNames(colIdx)), 15 + colIdx * 41, 92, 38, 15, 8.5, True, "Calibri", RGB(107, 78, 46))
+        btn.TextAlign = 2
+    Next colIdx
+
+    idx = 0
+    For rowIdx = 0 To 5
+        For colIdx = 0 To 6
+            idx = idx + 1
+            Set btn = AddBtn(d, "cmdDay" & idx, CStr(idx), 15 + colIdx * 41, 110 + rowIdx * 25, 38, 22, RGB(255, 255, 255), RGB(43, 38, 34))
+            btn.Font.Size = 9
+            btn.Font.Bold = False
+        Next colIdx
+    Next rowIdx
+
+    AddLbl d, "lblFooterDivider", "", 0, 266, 330, 1, 8, False, "Calibri", RGB(233, 217, 188), RGB(233, 217, 188)
+    AddLbl d, "lblFooterBg", "", 0, 267, 330, 44, 8, False, "Calibri", RGB(251, 241, 221), RGB(251, 241, 221)
+    AddBtn d, "cmdToday", "Today", 15, 276, 68, 25, RGB(143, 106, 42), RGB(255, 255, 255)
+    AddBtn d, "cmdClear", "Clear", 159, 276, 66, 25, RGB(255, 255, 255), RGB(43, 38, 34)
+    AddBtn d, "cmdCancel", "Cancel", 231, 276, 68, 25, RGB(255, 255, 255), RGB(43, 38, 34)
+
+    LoadFormCode uf, codePath
+End Sub
+
+' --- Form 3: frmMyAccount ---
 Private Sub BuildFrmMyAccount(ByVal vbp As Object, ByVal codePath As String)
     Dim uf As Object, d As Object
     Dim f1 As Object, f2 As Object, f3 As Object
-    Set uf = CreateFreshForm(vbp, "frmMyAccount", "Lakbay Voyage - My Account", 660, 458)
+
+    Set uf = CreateFreshForm(vbp, "frmMyAccount", "Lakbay Voyage - My Account", 740, 494)
     Set d = uf.Designer
 
-    AddLbl d, "lblHeaderBg", "", 0, 0, 660, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
-    AddLbl d, "lblHeaderAccent", "", 0, 54, 660, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
-    AddLbl d, "lblTitle", "My Lakbay Voyage Account", 16, 8, 480, 22, 14, True, "Georgia", RGB(255, 255, 255)
-    AddLbl d, "lblUserMeta", "", 16, 32, 616, 16, 9, False, "Calibri", RGB(233, 217, 188)
+    AddLbl d, "lblHeaderBg", "", 0, 0, 744, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
+    AddLbl d, "lblHeaderAccent", "", 0, 54, 744, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
+    AddLbl d, "lblTitle", "My Account", 16, 8, 520, 22, 14, True, "Georgia", RGB(255, 255, 255)
+    AddLbl d, "lblUserMeta", "", 16, 32, 696, 16, 9, False, "Calibri", RGB(233, 217, 188)
 
-    AddBtn d, "cmdTabInq", "My Inquiries", 16, 66, 116, 26, RGB(143, 106, 42), RGB(255, 255, 255)
-    AddBtn d, "cmdTabRes", "My Reservations", 138, 66, 126, 26, RGB(233, 217, 188), RGB(43, 38, 34)
-    AddBtn d, "cmdTabProf", "My Profile", 270, 66, 104, 26, RGB(233, 217, 188), RGB(43, 38, 34)
-    AddBtn d, "cmdRefresh", "Refresh", 468, 66, 78, 26, RGB(251, 241, 221), RGB(43, 38, 34)
-    AddBtn d, "cmdClose", "Close", 552, 66, 80, 26, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddBtn d, "cmdTabInq", "My Inquiries", 16, 66, 118, 26, RGB(143, 106, 42), RGB(255, 255, 255)
+    AddBtn d, "cmdTabRes", "My Reservations", 140, 66, 130, 26, RGB(233, 217, 188), RGB(43, 38, 34)
+    AddBtn d, "cmdTabProf", "My Profile", 276, 66, 104, 26, RGB(233, 217, 188), RGB(43, 38, 34)
+    AddBtn d, "cmdRefresh", "Refresh", 544, 66, 80, 26, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddBtn d, "cmdClose", "Close", 632, 66, 80, 26, RGB(251, 241, 221), RGB(43, 38, 34)
 
     ' Frame 1: My Inquiries
-    Set f1 = AddFra(d, "fraInquiries", "My Inquiry History (Live Status)", 16, 100, 616, 318)
-    AddLbl f1, "lblInqHdr", "Ref No.              | Submitted    | Category         | Subject                             | Status", 12, 18, 592, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddLst f1, "lstInquiries", 12, 34, 592, 124
-    AddLbl f1, "lblInqDetLbl", "Selected Inquiry Details (Internal staff notes are private and never displayed here):", 12, 164, 592, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddTxt f1, "txtInqDetails", 12, 180, 592, 92, True, True
-    AddBtn f1, "cmdNewInquiry", "Submit New Inquiry", 456, 280, 148, 28
+    Set f1 = AddFra(d, "fraInquiries", "My Inquiries", 16, 100, 696, 348)
+    AddTableHeaderRow f1, "hdrInq", 12, 20, 672, Array("Reference", "Submitted", "Category", "Subject", "Status"), Array(96, 82, 112, 268, 94)
+    AddLst f1, "lstInquiries", 12, 38, 672, 128
+    AddLbl f1, "lblInqDetLbl", "Inquiry Details", 12, 174, 672, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox f1, "txtInqDetails", 12, 190, 672, 108, True, True
+    AddBtn f1, "cmdNewInquiry", "Submit New Inquiry", 536, 308, 148, 28
 
     ' Frame 2: My Reservations
-    Set f2 = AddFra(d, "fraReservations", "My Reservations and Payment Status", 16, 100, 616, 318)
-    AddLbl f2, "lblResHdr", "Ref No.             | Category          | Service                      | Date        | Booking    | Payment", 12, 18, 592, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddLst f2, "lstReservations", 12, 34, 592, 124
-    AddLbl f2, "lblResDetLbl", "Selected Reservation Details:", 12, 164, 592, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddTxt f2, "txtResDetails", 12, 180, 592, 92, True, True
-    AddBtn f2, "cmdPaySelected", "Pay Selected Reservation", 436, 280, 168, 28
+    Set f2 = AddFra(d, "fraReservations", "My Reservations", 16, 100, 696, 348)
+    AddTableHeaderRow f2, "hdrRes", 12, 20, 672, Array("Reference", "Category", "Service", "Date", "Booking", "Payment"), Array(96, 112, 192, 74, 86, 92)
+    AddLst f2, "lstReservations", 12, 38, 672, 128
+    AddLbl f2, "lblResDetLbl", "Reservation Details", 12, 174, 672, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox f2, "txtResDetails", 12, 190, 672, 108, True, True
+    AddBtn f2, "cmdPaySelected", "Pay Selected Reservation", 516, 308, 168, 28
 
     ' Frame 3: My Profile
-    Set f3 = AddFra(d, "fraProfile", "Personal Profile Settings", 16, 100, 616, 318)
-    AddLbl f3, "lblP1", "Account / Role", 18, 26, 280, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt f3, "txtProfUsername", 18, 42, 280, 21, False, True
-    AddLbl f3, "lblP2", "Full Name *", 318, 26, 280, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt f3, "txtProfFullName", 318, 42, 280, 21
-    AddLbl f3, "lblP3", "Email Address *", 18, 80, 280, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt f3, "txtProfEmail", 18, 96, 280, 21
-    AddLbl f3, "lblP4", "Contact Number *", 318, 80, 280, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt f3, "txtProfContact", 318, 96, 280, 21
-    AddLbl f3, "lblP5", "New Password (Optional, min 6 chars)", 18, 134, 280, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt f3, "txtProfNewPwd", 18, 150, 280, 21, False, False, "*"
-    AddLbl f3, "lblP6", "Confirm New Password", 318, 134, 280, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt f3, "txtProfConfirmPwd", 318, 150, 280, 21, False, False, "*"
-    AddBtn f3, "cmdSaveProfile", "Save Profile Changes", 18, 194, 172, 28
+    Set f3 = AddFra(d, "fraProfile", "Profile", 16, 100, 696, 348)
+    AddLbl f3, "lblP1", "Account", 18, 26, 318, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox f3, "txtProfUsername", 18, 42, 318, 24, False, True
+    AddLbl f3, "lblP2", "Full Name *", 356, 26, 318, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox f3, "txtProfFullName", 356, 42, 318, 24
+    AddLbl f3, "lblP3", "Email Address *", 18, 82, 318, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox f3, "txtProfEmail", 18, 98, 318, 24
+    AddLbl f3, "lblP4", "Contact Number *", 356, 82, 318, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox f3, "txtProfContact", 356, 98, 318, 24
+    AddLbl f3, "lblP5", "New Password (Optional, min 6 chars)", 18, 138, 318, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox f3, "txtProfNewPwd", 18, 154, 318, 24, False, False, "*"
+    AddLbl f3, "lblP6", "Confirm New Password", 356, 138, 318, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox f3, "txtProfConfirmPwd", 356, 154, 318, 24, False, False, "*"
+    AddBtn f3, "cmdSaveProfile", "Save Changes", 18, 202, 174, 28
 
     LoadFormCode uf, codePath
 End Sub
 
-' --- Form 3: frmInquiryManager ---
+' --- Form 4: frmInquiryManager ---
 Private Sub BuildFrmInquiryManager(ByVal vbp As Object, ByVal codePath As String)
     Dim uf As Object, d As Object
-    Set uf = CreateFreshForm(vbp, "frmInquiryManager", "Lakbay Voyage - Staff Inquiry Management", 708, 492)
+
+    Set uf = CreateFreshForm(vbp, "frmInquiryManager", "Lakbay Voyage - Inquiry Queue", 780, 532)
     Set d = uf.Designer
 
-    AddLbl d, "lblHeaderBg", "", 0, 0, 708, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
-    AddLbl d, "lblHeaderAccent", "", 0, 54, 708, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
-    AddLbl d, "lblTitle", "Customer Inquiry Management Queue", 16, 8, 460, 22, 14, True, "Georgia", RGB(255, 255, 255)
-    AddLbl d, "lblRoleBanner", "", 16, 32, 664, 16, 9, False, "Calibri", RGB(233, 217, 188)
+    AddLbl d, "lblHeaderBg", "", 0, 0, 784, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
+    AddLbl d, "lblHeaderAccent", "", 0, 54, 784, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
+    AddLbl d, "lblTitle", "Inquiry Queue", 16, 8, 520, 22, 14, True, "Georgia", RGB(255, 255, 255)
+    AddLbl d, "lblRoleBanner", "", 16, 32, 736, 16, 9, False, "Calibri", RGB(233, 217, 188)
 
-    AddLbl d, "lblS", "Search:", 16, 69, 40, 15, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt d, "txtSearch", 58, 66, 168, 21
-    AddLbl d, "lblSt", "Status:", 236, 69, 38, 15, 9, True, "Calibri", RGB(107, 78, 46)
-    AddCbo d, "cboStatusFilter", 276, 66, 118, 21
-    AddLbl d, "lblCat", "Category:", 404, 69, 50, 15, 9, True, "Calibri", RGB(107, 78, 46)
-    AddCbo d, "cboCatFilter", 456, 66, 128, 21
-    AddBtn d, "cmdSearch", "Filter", 592, 65, 88, 23
+    AddLbl d, "lblS", "Search:", 16, 71.5, 40, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtSearch", 58, 66, 186, 24
+    AddLbl d, "lblSt", "Status:", 254, 71.5, 40, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddComboBoxBox d, "cboStatusFilter", 296, 66, 130, 24
+    AddLbl d, "lblCat", "Category:", 436, 71.5, 52, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddComboBoxBox d, "cboCatFilter", 490, 66, 158, 24
+    AddBtn d, "cmdSearch", "Filter", 658, 66, 94, 24
 
-    AddLbl d, "lblCount", "Showing 0 inquiries", 16, 94, 340, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddLst d, "lstInquiries", 16, 110, 664, 118
+    AddLbl d, "lblCount", "0 inquiries", 16, 98, 360, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddTableHeaderRow d, "hdrInqMgr", 16, 116, 736, Array("Reference", "Customer", "Category", "Subject", "Submitted", "Status"), Array(96, 124, 104, 214, 76, 102)
+    AddLst d, "lstInquiries", 16, 134, 736, 124
 
-    AddLbl d, "lblDet", "Selected Inquiry Full Details", 16, 236, 368, 15, 9.5, True, "Georgia", RGB(43, 38, 34)
-    AddTxt d, "txtDetails", 16, 253, 368, 145, True, True
+    AddLbl d, "lblDet", "Inquiry Details", 16, 266, 412, 15, 9.5, True, "Georgia", RGB(43, 38, 34)
+    AddInputBox d, "txtDetails", 16, 284, 412, 156, True, True
 
-    AddLbl d, "lblNotes", "Internal Staff Notes (Never Shown to Customer)", 398, 236, 282, 15, 9.5, True, "Georgia", RGB(107, 78, 46)
-    AddTxt d, "txtNotesHistory", 398, 253, 282, 88, True, True
-    AddTxt d, "txtNewNote", 398, 347, 282, 21
-    AddBtn d, "cmdAddNote", "Add Internal Note", 548, 372, 132, 26, RGB(107, 78, 46), RGB(255, 255, 255)
+    AddLbl d, "lblNotes", "Internal Staff Notes", 442, 266, 310, 15, 9.5, True, "Georgia", RGB(107, 78, 46)
+    AddInputBox d, "txtNotesHistory", 442, 284, 310, 92, True, True
+    AddLbl d, "lblNewNote", "New Note", 442, 381, 310, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtNewNote", 442, 396, 310, 24
+    AddBtn d, "cmdAddNote", "Add Internal Note", 620, 424, 132, 24, RGB(107, 78, 46), RGB(255, 255, 255)
 
-    AddBtn d, "cmdInReview", "Mark In Review", 16, 412, 104, 28
-    AddBtn d, "cmdNeedInfo", "Request Info", 128, 412, 98, 28, RGB(184, 115, 20), RGB(255, 255, 255)
-    AddBtn d, "cmdApprove", "Approve", 234, 412, 90, 28, RGB(91, 122, 83), RGB(255, 255, 255)
-    AddBtn d, "cmdReject", "Reject", 332, 412, 84, 28, RGB(158, 59, 51), RGB(255, 255, 255)
-    AddBtn d, "cmdCloseInq", "Close Inquiry", 424, 412, 96, 28, RGB(107, 78, 46), RGB(255, 255, 255)
-    AddBtn d, "cmdCloseForm", "Exit", 600, 412, 80, 28, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddBtn d, "cmdInReview", "Mark In Review", 16, 458, 104, 28
+    AddBtn d, "cmdNeedInfo", "Request Info", 128, 458, 98, 28, RGB(184, 115, 20), RGB(255, 255, 255)
+    AddBtn d, "cmdApprove", "Approve", 234, 458, 90, 28, RGB(91, 122, 83), RGB(255, 255, 255)
+    AddBtn d, "cmdReject", "Reject", 332, 458, 84, 28, RGB(158, 59, 51), RGB(255, 255, 255)
+    AddBtn d, "cmdCloseInq", "Close Inquiry", 424, 458, 96, 28, RGB(107, 78, 46), RGB(255, 255, 255)
+    AddBtn d, "cmdCloseForm", "Exit", 666, 458, 86, 28, RGB(251, 241, 221), RGB(43, 38, 34)
 
     LoadFormCode uf, codePath
 End Sub
 
-' --- Form 4: frmReservationManager ---
+' --- Form 5: frmReservationManager ---
 Private Sub BuildFrmReservationManager(ByVal vbp As Object, ByVal codePath As String)
     Dim uf As Object, d As Object
     Dim fRes As Object, fPay As Object
-    Set uf = CreateFreshForm(vbp, "frmReservationManager", "Lakbay Voyage - Reservations & Payments Console", 724, 506)
+
+    Set uf = CreateFreshForm(vbp, "frmReservationManager", "Lakbay Voyage - Reservations & Payments", 820, 544)
     Set d = uf.Designer
 
-    AddLbl d, "lblHeaderBg", "", 0, 0, 724, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
-    AddLbl d, "lblHeaderAccent", "", 0, 54, 724, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
-    AddLbl d, "lblTitle", "Reservation Management and Payment Verification", 16, 8, 520, 22, 14, True, "Georgia", RGB(255, 255, 255)
-    AddLbl d, "lblRoleBanner", "", 16, 32, 680, 16, 9, False, "Calibri", RGB(233, 217, 188)
+    AddLbl d, "lblHeaderBg", "", 0, 0, 824, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
+    AddLbl d, "lblHeaderAccent", "", 0, 54, 824, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
+    AddLbl d, "lblTitle", "Reservations & Payments", 16, 8, 540, 22, 14, True, "Georgia", RGB(255, 255, 255)
+    AddLbl d, "lblRoleBanner", "", 16, 32, 776, 16, 9, False, "Calibri", RGB(233, 217, 188)
 
-    AddBtn d, "cmdModeRes", "Reservations Queue", 16, 64, 138, 25
-    AddBtn d, "cmdModePay", "Payment Verification", 160, 64, 144, 25, RGB(233, 217, 188), RGB(43, 38, 34)
-    AddLbl d, "lblCount", "", 316, 69, 288, 15, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddBtn d, "cmdCloseForm", "Close", 616, 64, 80, 25, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddBtn d, "cmdModeRes", "Reservations", 16, 64, 120, 26
+    AddBtn d, "cmdModePay", "Payments", 142, 64, 112, 26, RGB(233, 217, 188), RGB(43, 38, 34)
+    AddLbl d, "lblCount", "", 268, 70, 340, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddBtn d, "cmdRefresh", "Refresh", 622, 64, 82, 26, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddBtn d, "cmdCloseForm", "Close", 712, 64, 80, 26, RGB(251, 241, 221), RGB(43, 38, 34)
 
-    AddLbl d, "lblS", "Search:", 16, 99, 38, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddTxt d, "txtSearch", 56, 96, 128, 21
-    AddLbl d, "lblCat", "Category:", 192, 99, 48, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddCbo d, "cboCatFilter", 242, 96, 114, 21
-    AddLbl d, "lblBk", "Booking:", 364, 99, 44, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddCbo d, "cboStatusFilter", 410, 96, 98, 21
-    AddLbl d, "lblPy", "Payment:", 516, 99, 46, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddCbo d, "cboPayFilter", 564, 96, 70, 21
-    AddBtn d, "cmdSearch", "Apply", 640, 95, 56, 23
+    AddLbl d, "lblS", "Search:", 16, 103.5, 40, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtSearch", 58, 98, 168, 24
+    AddLbl d, "lblCat", "Category:", 236, 103.5, 50, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddComboBoxBox d, "cboCatFilter", 288, 98, 134, 24
+    AddLbl d, "lblBk", "Booking:", 432, 103.5, 44, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddComboBoxBox d, "cboStatusFilter", 478, 98, 108, 24
+    AddLbl d, "lblPy", "Payment:", 596, 103.5, 48, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddComboBoxBox d, "cboPayFilter", 646, 98, 84, 24
+    AddBtn d, "cmdSearch", "Apply", 738, 98, 54, 24
 
     ' Reservations Frame
-    Set fRes = AddFra(d, "fraReservations", "Unified Travel Reservations (Tour, General, Airline, Maritime, Hotel)", 16, 124, 680, 342)
-    AddLst fRes, "lstReservations", 12, 18, 656, 112
-    AddTxt fRes, "txtResDetails", 12, 138, 394, 146, True, True
-    AddLbl fRes, "lblRN", "Internal Staff Notes", 418, 138, 250, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fRes, "txtResNotes", 418, 154, 250, 74, True, True
-    AddTxt fRes, "txtNewResNote", 418, 234, 250, 21
-    AddBtn fRes, "cmdAddResNote", "Add Note", 548, 260, 120, 24, RGB(107, 78, 46), RGB(255, 255, 255)
+    Set fRes = AddFra(d, "fraReservations", "Reservations", 16, 128, 776, 374)
+    AddTableHeaderRow fRes, "hdrResMgr", 12, 18, 752, Array("Reference", "Guest", "Category", "Service", "Date", "Booking", "Payment"), Array(94, 118, 110, 166, 68, 82, 94)
+    AddLst fRes, "lstReservations", 12, 36, 752, 112
 
-    AddBtn fRes, "cmdUnderReview", "Under Review", 12, 298, 100, 28
-    AddBtn fRes, "cmdCheckIn", "Check-In", 120, 298, 80, 28
-    AddBtn fRes, "cmdCheckOut", "Check-Out", 208, 298, 82, 28, RGB(107, 78, 46), RGB(255, 255, 255)
-    AddBtn fRes, "cmdConfirm", "Confirm Booking", 344, 298, 112, 28, RGB(91, 122, 83), RGB(255, 255, 255)
-    AddBtn fRes, "cmdReject", "Reject", 464, 298, 90, 28, RGB(158, 59, 51), RGB(255, 255, 255)
-    AddBtn fRes, "cmdCancelRes", "Cancel Booking", 562, 298, 106, 28, RGB(107, 78, 46), RGB(255, 255, 255)
+    AddLbl fRes, "lblResDetHdr", "Reservation Details", 12, 154, 438, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fRes, "txtResDetails", 12, 170, 438, 154, True, True
+
+    AddLbl fRes, "lblRN", "Internal Staff Notes", 462, 154, 302, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fRes, "txtResNotes", 462, 170, 302, 82, True, True
+    AddLbl fRes, "lblNewRN", "New Note", 462, 258, 302, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fRes, "txtNewResNote", 462, 274, 302, 24
+    AddBtn fRes, "cmdAddResNote", "Add Note", 644, 302, 120, 24, RGB(107, 78, 46), RGB(255, 255, 255)
+
+    AddBtn fRes, "cmdUnderReview", "Under Review", 12, 334, 96, 28
+    AddBtn fRes, "cmdCheckIn", "Check-In", 114, 334, 78, 28
+    AddBtn fRes, "cmdCheckOut", "Check-Out", 198, 334, 82, 28, RGB(107, 78, 46), RGB(255, 255, 255)
+    AddBtn fRes, "cmdConfirm", "Confirm", 448, 334, 102, 28, RGB(91, 122, 83), RGB(255, 255, 255)
+    AddBtn fRes, "cmdReject", "Reject", 556, 334, 96, 28, RGB(158, 59, 51), RGB(255, 255, 255)
+    AddBtn fRes, "cmdCancelRes", "Cancel", 658, 334, 106, 28, RGB(107, 78, 46), RGB(255, 255, 255)
 
     ' Payments Frame
-    Set fPay = AddFra(d, "fraPayments", "Demonstration Payment Verification Queue", 16, 124, 680, 342)
-    AddLst fPay, "lstPayments", 12, 18, 656, 124
-    AddTxt fPay, "txtPayDetails", 12, 148, 656, 104, True, True
-    AddLbl fPay, "lblVN", "Verification Notes:", 12, 265, 98, 16, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fPay, "txtPayVerifyNote", 112, 262, 556, 21
-    AddBtn fPay, "cmdPayPaid", "Verify as PAID", 12, 298, 128, 28, RGB(91, 122, 83), RGB(255, 255, 255)
-    AddBtn fPay, "cmdPayFailed", "Mark FAILED", 148, 298, 116, 28, RGB(158, 59, 51), RGB(255, 255, 255)
-    AddBtn fPay, "cmdPayRefund", "Mark REFUNDED", 272, 298, 128, 28, RGB(184, 115, 20), RGB(255, 255, 255)
+    Set fPay = AddFra(d, "fraPayments", "Payments", 16, 128, 776, 374)
+    AddTableHeaderRow fPay, "hdrPayMgr", 12, 18, 752, Array("Payment Ref", "Booking Ref", "Guest", "Method", "Transaction Ref", "Amount", "Status"), Array(94, 94, 118, 82, 128, 82, 134)
+    AddLst fPay, "lstPayments", 12, 36, 752, 124
+    AddLbl fPay, "lblPayDetHdr", "Payment Details", 12, 166, 752, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fPay, "txtPayDetails", 12, 182, 752, 104, True, True
+    AddLbl fPay, "lblVN", "Verification Notes:", 12, 297.5, 104, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fPay, "txtPayVerifyNote", 120, 292, 644, 24
+    AddBtn fPay, "cmdPayPaid", "Verify Paid", 12, 334, 118, 28, RGB(91, 122, 83), RGB(255, 255, 255)
+    AddBtn fPay, "cmdPayFailed", "Mark Failed", 138, 334, 114, 28, RGB(158, 59, 51), RGB(255, 255, 255)
+    AddBtn fPay, "cmdPayRefund", "Mark Refunded", 260, 334, 126, 28, RGB(184, 115, 20), RGB(255, 255, 255)
 
     LoadFormCode uf, codePath
 End Sub
 
-' --- Form 5: frmUserManager ---
+' --- Form 6: frmUserManager ---
 Private Sub BuildFrmUserManager(ByVal vbp As Object, ByVal codePath As String)
     Dim uf As Object, d As Object
     Dim chk As Object
-    Set uf = CreateFreshForm(vbp, "frmUserManager", "Lakbay Voyage - User and Role Administration", 686, 478)
+
+    Set uf = CreateFreshForm(vbp, "frmUserManager", "Lakbay Voyage - User & Role Management", 780, 516)
     Set d = uf.Designer
 
-    AddLbl d, "lblHeaderBg", "", 0, 0, 686, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
-    AddLbl d, "lblHeaderAccent", "", 0, 54, 686, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
-    AddLbl d, "lblTitle", "User Accounts and Role Management", 16, 8, 460, 22, 14, True, "Georgia", RGB(255, 255, 255)
-    AddLbl d, "lblSubtitle", "Administrator Console: Create staff accounts, assign roles, and activate or deactivate users.", 16, 32, 642, 16, 9, False, "Calibri", RGB(233, 217, 188)
+    AddLbl d, "lblHeaderBg", "", 0, 0, 784, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
+    AddLbl d, "lblHeaderAccent", "", 0, 54, 784, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
+    AddLbl d, "lblTitle", "User & Role Management", 16, 8, 500, 22, 14, True, "Georgia", RGB(255, 255, 255)
+    AddLbl d, "lblSubtitle", "Manage accounts, roles, and access.", 16, 32, 736, 16, 9, False, "Calibri", RGB(233, 217, 188)
 
-    AddLbl d, "lblS", "Search:", 16, 69, 40, 15, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt d, "txtSearch", 58, 66, 166, 21
-    AddLbl d, "lblR", "Role:", 234, 69, 32, 15, 9, True, "Calibri", RGB(107, 78, 46)
-    AddCbo d, "cboRoleFilter", 268, 66, 114, 21
-    AddBtn d, "cmdSearch", "Filter", 390, 65, 74, 23
-    AddBtn d, "cmdNewUser", "+ New User", 472, 65, 98, 23, RGB(91, 122, 83), RGB(255, 255, 255)
-    AddBtn d, "cmdClose", "Close", 578, 65, 80, 23, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddLbl d, "lblS", "Search:", 16, 71.5, 40, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtSearch", 58, 66, 190, 24
+    AddLbl d, "lblR", "Role:", 258, 71.5, 32, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddComboBoxBox d, "cboRoleFilter", 292, 66, 130, 24
+    AddBtn d, "cmdSearch", "Filter", 430, 66, 76, 24
+    AddBtn d, "cmdNewUser", "+ New User", 554, 66, 104, 24, RGB(91, 122, 83), RGB(255, 255, 255)
+    AddBtn d, "cmdClose", "Close", 666, 66, 86, 24, RGB(251, 241, 221), RGB(43, 38, 34)
 
-    AddLbl d, "lblCount", "", 16, 94, 340, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddLst d, "lstUsers", 16, 110, 642, 126
+    AddLbl d, "lblCount", "", 16, 98, 360, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddTableHeaderRow d, "hdrUsrMgr", 16, 116, 736, Array("User ID", "Full Name", "Username", "Email", "Role", "Status"), Array(78, 154, 96, 196, 94, 96)
+    AddLst d, "lstUsers", 16, 134, 736, 128
 
-    AddLbl d, "lblEditorMode", "Account Details", 16, 244, 420, 16, 10, True, "Georgia", RGB(43, 38, 34)
-    AddLbl d, "lblU1", "Full Name *", 16, 264, 204, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt d, "txtFullName", 16, 280, 204, 21
-    AddLbl d, "lblU2", "Email Address *", 235, 264, 204, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt d, "txtEmail", 235, 280, 204, 21
-    AddLbl d, "lblU3", "Contact Number *", 454, 264, 204, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt d, "txtContact", 454, 280, 204, 21
+    AddLbl d, "lblEditorMode", "Account Details", 16, 272, 420, 16, 10, True, "Georgia", RGB(43, 38, 34)
+    AddLbl d, "lblU1", "Full Name *", 16, 294, 234, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtFullName", 16, 310, 234, 24
+    AddLbl d, "lblU2", "Email Address *", 267, 294, 234, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtEmail", 267, 310, 234, 24
+    AddLbl d, "lblU3", "Contact Number *", 518, 294, 234, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtContact", 518, 310, 234, 24
 
-    AddLbl d, "lblU4", "Username *", 16, 312, 204, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt d, "txtUsername", 16, 328, 204, 21
-    AddLbl d, "lblU5", "Assigned Role *", 235, 312, 204, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddCbo d, "cboRole", 235, 328, 204, 21
+    AddLbl d, "lblU4", "Username *", 16, 346, 234, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtUsername", 16, 362, 234, 24
+    AddLbl d, "lblU5", "Assigned Role *", 267, 346, 234, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddComboBoxBox d, "cboRole", 267, 362, 234, 24
 
     Set chk = d.Controls.Add("Forms.CheckBox.1", "chkActive", True)
     chk.Caption = "Account Active"
-    chk.Left = 454: chk.Top = 330: chk.Width = 150: chk.Height = 20
+    chk.Left = 518: chk.Top = 365: chk.Width = 160: chk.Height = 20
     chk.Font.Name = "Calibri": chk.Font.Size = 9.5: chk.Font.Bold = True
     chk.BackStyle = 0: chk.ForeColor = RGB(43, 38, 34)
 
-    AddLbl d, "lblPwdHint", "Password:", 16, 362, 340, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt d, "txtPassword", 16, 378, 260, 21, False, False, "*"
-    AddBtn d, "cmdSave", "Save User Changes", 484, 374, 174, 28
+    AddLbl d, "lblPwdHint", "Password:", 16, 398, 340, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox d, "txtPassword", 16, 414, 300, 24, False, False, "*"
+    AddBtn d, "cmdSave", "Save User Changes", 578, 412, 174, 28
 
     LoadFormCode uf, codePath
 End Sub
 
-' --- Form 6: frmAdminCenter ---
+' --- Form 7: frmAdminCenter ---
 Private Sub BuildFrmAdminCenter(ByVal vbp As Object, ByVal codePath As String)
     Dim uf As Object, d As Object
     Dim fRep As Object, fAud As Object, fSet As Object, fCat As Object
-    Set uf = CreateFreshForm(vbp, "frmAdminCenter", "Lakbay Voyage - Reports, Audit Logs & Administration", 708, 492)
+
+    Set uf = CreateFreshForm(vbp, "frmAdminCenter", "Lakbay Voyage - Operations & Administration", 780, 524)
     Set d = uf.Designer
 
-    AddLbl d, "lblHeaderBg", "", 0, 0, 708, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
-    AddLbl d, "lblHeaderAccent", "", 0, 54, 708, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
-    AddLbl d, "lblTitle", "Operations Reports, Audit Logs and System Administration", 16, 8, 580, 22, 13.5, True, "Georgia", RGB(255, 255, 255)
-    AddLbl d, "lblRoleBanner", "", 16, 32, 664, 16, 9, False, "Calibri", RGB(233, 217, 188)
+    AddLbl d, "lblHeaderBg", "", 0, 0, 784, 54, 10, False, "Calibri", RGB(255, 255, 255), RGB(54, 43, 34)
+    AddLbl d, "lblHeaderAccent", "", 0, 54, 784, 2.5, 8, False, "Calibri", RGB(201, 162, 77), RGB(201, 162, 77)
+    AddLbl d, "lblTitle", "Operations & Administration", 16, 8, 580, 22, 14, True, "Georgia", RGB(255, 255, 255)
+    AddLbl d, "lblRoleBanner", "", 16, 32, 736, 16, 9, False, "Calibri", RGB(233, 217, 188)
 
-    AddBtn d, "cmdTabReports", "Reports & Stats", 16, 64, 122, 25
-    AddBtn d, "cmdTabAudit", "Audit Logs", 144, 64, 104, 25, RGB(233, 217, 188), RGB(43, 38, 34)
-    AddBtn d, "cmdTabSettings", "System Settings", 254, 64, 118, 25, RGB(233, 217, 188), RGB(43, 38, 34)
-    AddBtn d, "cmdTabCatalog", "Reference Data", 378, 64, 114, 25, RGB(233, 217, 188), RGB(43, 38, 34)
-    AddBtn d, "cmdClose", "Close", 600, 64, 80, 25, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddBtn d, "cmdTabReports", "Reports & Stats", 16, 64, 124, 26
+    AddBtn d, "cmdTabAudit", "Audit Logs", 146, 64, 108, 26, RGB(233, 217, 188), RGB(43, 38, 34)
+    AddBtn d, "cmdTabSettings", "System Settings", 260, 64, 122, 26, RGB(233, 217, 188), RGB(43, 38, 34)
+    AddBtn d, "cmdTabCatalog", "Reference Data", 388, 64, 120, 26, RGB(233, 217, 188), RGB(43, 38, 34)
+    AddBtn d, "cmdClose", "Close", 672, 64, 80, 26, RGB(251, 241, 221), RGB(43, 38, 34)
 
     ' Reports Frame
-    Set fRep = AddFra(d, "fraReports", "Operational Statistics and Demo Revenue Summary", 16, 96, 664, 354)
-    AddTxt fRep, "txtReportBody", 12, 18, 640, 284, True, True
+    Set fRep = AddFra(d, "fraReports", "Operational Summary", 16, 98, 736, 382)
+    AddInputBox fRep, "txtReportBody", 12, 20, 712, 310, True, True
     fRep.Controls("txtReportBody").Font.Name = "Consolas"
     fRep.Controls("txtReportBody").Font.Size = 9
-    AddBtn fRep, "cmdRefreshReport", "Refresh Stats", 12, 312, 118, 28, RGB(251, 241, 221), RGB(43, 38, 34)
-    AddBtn fRep, "cmdExportReport", "Export TXT & CSV Report", 472, 312, 180, 28
+    AddBtn fRep, "cmdRefreshReport", "Refresh Stats", 12, 340, 122, 28, RGB(251, 241, 221), RGB(43, 38, 34)
+    AddBtn fRep, "cmdExportReport", "Export TXT & CSV Report", 544, 340, 180, 28
 
     ' Audit Logs Frame
-    Set fAud = AddFra(d, "fraAudit", "System Audit Trail (Most Recent First)", 16, 96, 664, 354)
-    AddLbl fAud, "lblAS", "Search:", 12, 25, 42, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fAud, "txtAuditSearch", 56, 22, 226, 21
-    AddLbl fAud, "lblAR", "Actor Role:", 292, 25, 62, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddCbo fAud, "cboAuditRole", 358, 22, 126, 21
-    AddBtn fAud, "cmdAuditSearch", "Filter Logs", 492, 21, 96, 23
-    AddLbl fAud, "lblAuditCount", "", 12, 50, 340, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
-    AddLst fAud, "lstAudit", 12, 66, 640, 274
+    Set fAud = AddFra(d, "fraAudit", "Audit Trail", 16, 98, 736, 382)
+    AddLbl fAud, "lblAS", "Search:", 12, 27.5, 42, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fAud, "txtAuditSearch", 56, 22, 250, 24
+    AddLbl fAud, "lblAR", "Actor Role:", 318, 27.5, 62, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddComboBoxBox fAud, "cboAuditRole", 384, 22, 146, 24
+    AddBtn fAud, "cmdAuditSearch", "Filter Logs", 540, 22, 100, 24
+    AddLbl fAud, "lblAuditCount", "", 12, 54, 360, 14, 8.5, True, "Calibri", RGB(107, 78, 46)
+    AddTableHeaderRow fAud, "hdrAud", 12, 72, 712, Array("Audit ID", "Timestamp", "User", "Role", "Action", "Details"), Array(72, 114, 76, 76, 124, 230)
+    AddLst fAud, "lstAudit", 12, 90, 712, 278
 
     ' System Settings Frame
-    Set fSet = AddFra(d, "fraSettings", "Lakbay Voyage System Settings (Administrator Only)", 16, 96, 664, 354)
-    AddLbl fSet, "lblS1", "Company Name *", 16, 26, 304, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fSet, "txtSetCompany", 16, 42, 304, 21
-    AddLbl fSet, "lblS2", "Contact Email *", 336, 26, 304, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fSet, "txtSetEmail", 336, 42, 304, 21
-    AddLbl fSet, "lblS3", "Contact Phone", 16, 80, 304, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fSet, "txtSetPhone", 16, 96, 304, 21
-    AddLbl fSet, "lblS4", "Office Address", 336, 80, 304, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fSet, "txtSetAddress", 336, 96, 304, 21
-    AddLbl fSet, "lblS5", "Office Hours", 16, 134, 304, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fSet, "txtSetHours", 16, 150, 304, 21
-    AddLbl fSet, "lblS6", "Default Tax / Service Fee (%)", 336, 134, 304, 14, 9, True, "Calibri", RGB(107, 78, 46)
-    AddTxt fSet, "txtSetTax", 336, 150, 120, 21
-    AddBtn fSet, "cmdSaveSettings", "Save Settings", 16, 198, 146, 28
-    AddBtn fSet, "cmdBackupNow", "Create Full Backup Now", 174, 198, 178, 28, RGB(107, 78, 46), RGB(255, 255, 255)
+    Set fSet = AddFra(d, "fraSettings", "System Settings", 16, 98, 736, 382)
+    AddLbl fSet, "lblS1", "Company Name *", 16, 26, 342, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fSet, "txtSetCompany", 16, 42, 342, 24
+    AddLbl fSet, "lblS2", "Contact Email *", 378, 26, 342, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fSet, "txtSetEmail", 378, 42, 342, 24
+    AddLbl fSet, "lblS3", "Contact Phone", 16, 82, 342, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fSet, "txtSetPhone", 16, 98, 342, 24
+    AddLbl fSet, "lblS4", "Office Address", 378, 82, 342, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fSet, "txtSetAddress", 378, 98, 342, 24
+    AddLbl fSet, "lblS5", "Office Hours", 16, 138, 342, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fSet, "txtSetHours", 16, 154, 342, 24
+    AddLbl fSet, "lblS6", "Default Tax / Service Fee (%)", 378, 138, 342, 14, 9, True, "Calibri", RGB(107, 78, 46)
+    AddInputBox fSet, "txtSetTax", 378, 154, 140, 24
+    AddBtn fSet, "cmdSaveSettings", "Save Settings", 16, 206, 150, 28
+    AddBtn fSet, "cmdBackupNow", "Create Backup Now", 178, 206, 174, 28, RGB(107, 78, 46), RGB(255, 255, 255)
 
     ' Reference Data Catalog Frame
-    Set fCat = AddFra(d, "fraCatalog", "Reference Data Catalog (Hotels, Flights, Vessels)", 16, 96, 664, 354)
-    AddTxt fCat, "txtCatalogView", 12, 18, 640, 284, True, True
+    Set fCat = AddFra(d, "fraCatalog", "Reference Catalog", 16, 98, 736, 382)
+    AddInputBox fCat, "txtCatalogView", 12, 20, 712, 310, True, True
     fCat.Controls("txtCatalogView").Font.Name = "Consolas"
     fCat.Controls("txtCatalogView").Font.Size = 9
-    AddBtn fCat, "cmdAddHotel", "+ Add Partner Hotel", 488, 312, 164, 28, RGB(91, 122, 83), RGB(255, 255, 255)
+    AddBtn fCat, "cmdAddHotel", "+ Add Partner Hotel", 560, 340, 164, 28, RGB(91, 122, 83), RGB(255, 255, 255)
 
     LoadFormCode uf, codePath
 End Sub

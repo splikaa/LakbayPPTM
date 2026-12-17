@@ -4,14 +4,14 @@
 
 - **Host OS**: Windows
 - **Microsoft PowerPoint Desktop**: Version `16.0` (Microsoft 365 ProPlus Retail, 64-bit / x64)
-- **Tested Deliverable**: `working/Lakbay-Voyage_final.pptm` (identical to root `Lakbay-Voyage.pptm`, SHA-256 `464068592C55671E13D759192F60F3C998A84AF1E4FF52200AB9CEFBF041D357`)
-- **Test Execution Date**: 2026-12-17 01:48:45 (Version 2.0.6 Unified Booking Date & Zero Customer InputBox Release)
-- **VBE Compilation Check**: `Debug > Compile VBAProject` executed cleanly across all 35 VBA components (`CompileEnabled = False`, 0 compile errors).
-- **Package Integrity Check**: 61 slides, `HasVBProject = True`, `VBComponents = 35`, `ActiveX shapes preserved = 28`, remaining `ppaction://noaction` links = `0`, Kiosk lock verified (`ShowType = 3`, `<p:kiosk/>`, `AdvanceOnClick = 0` on all 61 slides), session-aware auth navbar standardized on all 58 site slides (`S4` to `S61`), all 6 UserForms move/resize locked and visually inspected.
+- **Tested Deliverable**: `working/Lakbay-Voyage_working.pptm` (deployed to root `Lakbay-Voyage.pptm`)
+- **Test Execution Date**: 2026-12-17 17:00:59 (Version 2.1.2 Hidden ActiveX Modal Fix & Cebu Pier 1 Release)
+- **VBE Compilation Check**: `Debug > Compile VBAProject` executed cleanly across all 39 VBA components (`Enabled = False`, 0 compile errors).
+- **Package Integrity Check**: 61 slides, `HasVBProject = True`, `VBComponents = 39` (23 `.bas`, 2 `.cls`, 7 UserForms, 6 slide handlers, plus `ThisPresentation`), `ActiveX shapes preserved = 28`, Kiosk lock verified (`ShowType = 3`, `<p:kiosk/>`, Slides 1 to 3 `AdvanceOnClick = True` with `lvIntroSlideClick`, Slides 4 to 61 `AdvanceOnClick = False`), all 7 UserForms move/resize locked and visually inspected.
 
 ## 2. Automated Live Desktop PowerPoint Acceptance Test Matrix
 
-All 37 tests below executed directly inside Microsoft PowerPoint Desktop (`modQATests.RunFullAcceptanceTestSuiteSub`):
+All 43 tests below executed directly inside Microsoft PowerPoint Desktop (`modQATests.RunFullAcceptanceTestSuiteSub`):
 
 | ID | Test Case | Status | Observed Evidence |
 |---|---|---|---|
@@ -47,18 +47,24 @@ All 37 tests below executed directly inside Microsoft PowerPoint Desktop (`modQA
 | VAL-01 | Reject Invalid Email & Missing Required Fields | PASS | Blocked inquiry creation cleanly |
 | VAL-02 | Payment Guard Blocks Raw 16-Digit Card Number | PASS | Rejected `4111222233334444` with safety warning |
 | VAL-03 | Reject Past Travel Date & Zero Guests | PASS | Blocked reservation creation cleanly |
-| UI-01 | All 6 Lakbay-Styled UserForms Load & Unload Cleanly | PASS | Loaded/unloaded all 6 forms without runtime error |
-| UI-02 | Live Dashboard KPI Refresh Populates Admin Slide | PASS | Updated `kpiAdmUsers` shape text to `6 / 6` |
-| UI-03 | All 28 Original ActiveX Shapes Preserved | PASS | Confirmed `ActiveXShapes = 28`; dual-mode fallback verified |
+| SEC-03 | Logged-Out User Blocked from Creating Reservation in VBA | PASS | Rejected `CreateReservationRecord` with login-required error and logged `BOOKING_BLOCKED` |
+| SEC-04 | Logged-Out User Blocked from Payment & Booking UI Gate | PASS | Rejected `SubmitDemoPayment` and `RequireLoginForBooking` while logged out |
+| UI-01 | All 7 Lakbay-Styled UserForms Load & Unload Cleanly | PASS | Loaded/unloaded all 7 forms (`frmTravelInput`, `frmDatePicker`, `frmMyAccount`, `frmInquiryManager`, `frmReservationManager`, `frmUserManager`, `frmAdminCenter`) without runtime error |
+| UI-02 | Live Dashboard KPI Refresh Populates Admin Slide | PASS | Updated `kpiAdmUsers` shape text to `8 / 8` |
+| UI-03 | All 28 Original ActiveX Shapes Preserved | PASS | Confirmed `ActiveXShapes = 28`; `VisibleActiveXActive = False` |
 | UI-04 | Dynamic Session-Aware Navbar Sync (Admin, Guest, Logged-Out) | PASS | Verified `Admin = True`, `Guest = True` (`My Account` + `Log Out`), and `LoggedOut = True` (`Login` + `Sign Up`) on Home (`S5`) and Destinations (`S9`) |
-| UI-05 | UserForm Move & Resize Lock Active on Live HWND | PASS | Verified `SC_MOVE` and `SC_SIZE` removed (`GetMenuState = -1`) across all 6 live UserForms (`8 / 8` rendered views captured and inspected) |
+| UI-05 | UserForm Move & Resize Lock Active on Live HWND | PASS | Verified `SC_MOVE` and `SC_SIZE` removed (`GetMenuState = -1`) across live UserForms (`11 / 11` rendered views captured and inspected) |
+| UI-06 | Calendar Date Picker Blocks Past Dates & Allows Today/Future | PASS | Verified `PastBlocked = True` (`Date - 1` disabled) and `TodayAllowed = True` on `frmDatePicker` |
+| UI-07 | Searchable Location Filter & Alphabetical Sorting | PASS | Verified `"manila"`, `"ozamiz"`, `"surigao"` airports, `"caticlan"`, `"davao"`, `"cebu"` (`"Cebu - Pier 1"`) seaports, `"boracay"` hotel destination sorting, and zero `"..."` truncation at `maxLen = 28` |
+| UI-08 | Slides 1-3 Click-to-Slide Active & Slides 4-61 Kiosk-Locked | PASS | Verified `IntroSlides = True` (`AdvanceOnClick = True` + `lvIntroSlideClick` on `S1..S3`) and `AppKioskLocked = True` (`ShowType = 3`, `AdvanceOnClick = False` on `S4..S61`) |
+| UI-09 | Hidden ActiveX Controls Return `Nothing` | PASS | Verified `GetActiveXControl` returns `Nothing` for hidden OLE controls across `S27`, `S28`, `S31`, `S35`, and `S38` so `frmTravelInput` opens reliably |
 
 ## 3. Close-and-Reopen Persistence & Slide Show Regression Tests
 
 | Test | Status | Observed Evidence |
 |---|---|---|
-| Close PowerPoint completely and reopen in a new process | PASS | `Users = 6`, `Inquiries = 1`, `Reservations = 4`, `Payments = 1`, `AuditLogs = 33` reloaded from disk |
-| Kiosk Mode & Click-Advance Lock | PASS | Verified `ShowType = 3` (`<p:kiosk/>`), `AdvanceMode = 1`, and `AdvanceOnClick = 0` on all 61 slides (blocks mouse-wheel slide jumping and accidental slide advance) |
+| Close PowerPoint completely and reopen in a new process | PASS | `Users = 8`, `Inquiries = 2`, `Reservations = 9`, `Payments = 3`, `AuditLogs = 86` reloaded from disk |
+| Kiosk Mode & Intro Slide Click Flow | PASS | Verified `ShowType = 3` (`<p:kiosk/>`), `AdvanceMode = 1`, `S1..S3` click-to-slide enabled, and `AdvanceOnClick = 0` on `S4..S61` |
 | Live Kiosk Slide Show Navigation (15 routes) | PASS | Verified `Nav_Home (S5)`, `Nav_SiteMap (S4)`, `Nav_Destinations (S9)`, `Nav_Packages (S11)`, `Nav_Flights (S39)`, `Nav_Vessels (S45)`, `Nav_Hotels (S53)`, `Nav_Reserve (S38)`, `Nav_About (S51)`, `Nav_Contact (S52)`, `Nav_Login (S31)`, `Nav_SignUp (S28)`, `Nav_ResetPwd (S34)`, `Nav_GuestInquiry (S35)`, `Nav_PayOnline (S57)` |
 | Visual QA Inspection of New & Modified Slides | PASS | Rendered and visually inspected PNGs for `S27`, `S28`, `S31`, `S34`, `S35`, `S38`, `S39`, `S43`, `S51`, `S52`, and `S53` to `S61` |
 | Original Source Integrity Check | PASS | `source/Lakbay-Voyage.pptm` and `backups/Lakbay-Voyage_original.pptm` share identical SHA-256 hash |

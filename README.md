@@ -10,8 +10,8 @@ A complete, persistent, role-based Travel Booking and Management System built in
   - **Manager**: Approve or reject inquiries and bookings (with confirmation and mandatory rejection reasons), verify payments (`PAID`, `FAILED`, `REFUNDED`), monitor staff activity, and export TXT/CSV operational reports.
   - **Administrator**: Full system governance including user and role management (`CREATE`, `EDIT`, role assignment, activate/deactivate), audit log inspection, reference catalog maintenance, system settings, and manual backups.
 - **Persistent Local JSON Data Store (`lakbay_data/`)**: UTF-8 JSON storage (`users.json`, `inquiries.json`, `reservations.json`, `payments.json`, `audit_logs.json`, `catalog.json`, `settings.json`) with atomic writes and rolling timestamped backups.
-- **Kiosk Slide Show Lock & Session-Aware Navbar**: Prevents accidental mouse-wheel slide jumping (`ShowType = 3`, `AdvanceOnClick = False`) and dynamically updates the top-right navigation pills across all 58 site slides between `Login` / `Sign Up` and role-specific portal buttons (`My Account`, `Front Desk`, `Manager`, `Admin`) + `Log Out`.
-- **Non-Movable Aligned MSForms & Dual-Mode Input**: 6 Lakbay-styled UserForms centered on screen with `SC_MOVE` and `SC_SIZE` disabled, flat gold borders, dropdown selectors for structured fields, and full ActiveX fallback compatibility on modern Microsoft 365.
+- **Kiosk Slide Show Lock & Session-Aware Navbar**: Prevents accidental mouse-wheel slide jumping on app slides (`ShowType = 3`, `AdvanceOnClick = False` across Slides 4 to 61, while Slides 1 to 3 support click-to-slide) and dynamically updates the top-right navigation pills across all 58 site slides between `Login` / `Sign Up` and role-specific portal buttons (`My Account`, `Front Desk`, `Manager`, `Admin`) + `Log Out`.
+- **Non-Movable Aligned MSForms, Searchable Lists, & Date Picker**: 7 Lakbay-styled UserForms centered on screen with `SC_MOVE` and `SC_SIZE` disabled, flat gold borders, vertical-middle text alignment, searchable alphabetically sorted airport (34) / seaport (28) / hotel selectors, clickable `frmDatePicker` blocking past dates, login-required booking gates, and reliable modal opening across all form slides.
 
 ---
 
@@ -81,8 +81,9 @@ A complete, persistent, role-based Travel Booking and Management System built in
 
 | Path | Contents |
 |---|---|
-| `Lakbay-Voyage.pptm` | Verified deliverable presentation (61 slides, 35 VBA components, 28 preserved ActiveX shapes). |
-| `exports/vba_src/` | 23 standard `.bas` modules, 6 `.vba` UserForm sources, 6 native `.frm`/`.frx` binaries (`forms_exported/`), and 6 slide handlers. |
+| `Lakbay-Voyage.pptm` | Verified deliverable presentation (61 slides, 39 VBA components, 28 preserved ActiveX shapes). |
+| `vba_separated/` | All 39 VBA components separated by VBE folder: `Class_Modules/` (2 `.cls`), `Forms/` (7 `.frm`/`.frx` + `code_only/` `.vba`), `Modules/` (24 `.bas`), and `Slides/` (6 `.vba`). |
+| `exports/vba_src/` | Automated VBE bootstrap source tree: 2 `.cls` classes, 24 `.bas` modules, 7 `.vba` UserForm sources, 7 native `.frm`/`.frx` binaries (`forms_exported/`), and 6 slide handlers. |
 | `exports/original_vba/` | Extracted stubs from the original untouched source presentation. |
 | `lakbay_data/` | Sample UTF-8 JSON persistence files and exported TXT/CSV/QA test reports. |
 | `documentation/` | Full architecture docs, User Guide, Administrator Guide, Testing Report, Change Log, Known Limitations, and `screenshots/`. |
@@ -91,5 +92,5 @@ A complete, persistent, role-based Travel Booking and Management System built in
 
 ## Verification Summary
 
-- **VBE Compilation**: Clean compile (`0` errors) across all 35 VBA components.
-- **Desktop PowerPoint Acceptance Suite**: `37 PASSED | 0 FAILED` covering registration, login, guest inquiries, all 5 reservation categories, payment verification, strict status decoupling, role permission blocks, staff internal notes privacy, audit logging, TXT/CSV report generation, HWND move/resize locks, and close/reopen persistence ([Testing Report](documentation/TESTING_REPORT.md)).
+- **VBE Compilation**: Clean compile (`0` errors) across all 39 VBA components.
+- **Desktop PowerPoint Acceptance Suite**: `43 PASSED | 0 FAILED` covering registration, login, guest inquiries, login-required booking gates, searchable airport/seaport/hotel selectors, calendar date validation, all 5 reservation categories, payment verification, strict status decoupling, role permission blocks, staff internal notes privacy, audit logging, TXT/CSV report generation, HWND move/resize locks, hidden ActiveX modal fallback (`UI-09`), and close/reopen persistence ([Testing Report](documentation/TESTING_REPORT.md)).

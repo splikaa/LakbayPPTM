@@ -233,6 +233,7 @@ Public Sub Nav_Hotels()
 End Sub
 
 Public Sub Nav_Reserve()
+    If Not modRoles.RequireLoginForBooking("Booking Reservation") Then Exit Sub
     GoToPage TAG_GENERAL_RES
 End Sub
 

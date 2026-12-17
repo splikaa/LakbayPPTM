@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmMyAccount 
    Caption         =   "Lakbay Voyage - My Account"
-   ClientHeight    =   8580.001
+   ClientHeight    =   9300.001
    ClientLeft      =   120
    ClientTop       =   465
-   ClientWidth     =   12960
+   ClientWidth     =   14565
    OleObjectBlob   =   "frmMyAccount.frx":0000
 End
 Attribute VB_Name = "frmMyAccount"
@@ -24,6 +24,7 @@ Option Explicit
 Private mActiveTab As Long
 Private mInquiries As Collection
 Private mReservations As Collection
+Private mFocusProxies As Collection
 
 Public Sub OpenInitialTab(ByVal tabIdx As Long)
     mActiveTab = tabIdx
@@ -45,6 +46,7 @@ Private Sub UserForm_Initialize()
     cmdRefresh.ForeColor = modConstants.LVColorInk()
     cmdClose.BackColor = modConstants.LVColorSoftSand()
     cmdClose.ForeColor = modConstants.LVColorInk()
+    modUtilities.AttachInputBoxFocusHandlers Me, mFocusProxies
 End Sub
 
 Private Sub UserForm_Activate()
@@ -55,7 +57,7 @@ Private Sub UserForm_Activate()
         Exit Sub
     End If
 
-    lblUserMeta.Caption = modAuthentication.GetCurrentUserFullName() & " (" & modAuthentication.GetCurrentUsername() & ")  |  " & _
+    lblUserMeta.Caption = modAuthentication.GetCurrentUserFullName() & "  |  " & _
                           modRoles.GetRoleDisplayName(modAuthentication.GetCurrentUserRole()) & "  |  " & modAuthentication.GetCurrentUserEmail()
 
     LoadAllCustomerData
@@ -74,7 +76,7 @@ Private Sub LoadAllCustomerData()
     Set mInquiries = modGuestInquiry.GetCustomerInquiries(uid, em)
     lstInquiries.Clear
     lstInquiries.ColumnCount = 5
-    lstInquiries.ColumnWidths = "92;85;95;175;90"
+    lstInquiries.ColumnWidths = "96;82;112;268;94"
     For Each rec In mInquiries
         lstInquiries.AddItem modUtilities.SafeDictStr(rec, "inquiryRef")
         rowIdx = lstInquiries.ListCount - 1
@@ -94,7 +96,7 @@ Private Sub LoadAllCustomerData()
     Set mReservations = modReservations.GetCustomerReservations(uid, em)
     lstReservations.Clear
     lstReservations.ColumnCount = 6
-    lstReservations.ColumnWidths = "92;95;140;72;75;90"
+    lstReservations.ColumnWidths = "96;112;192;74;86;92"
     For Each rec In mReservations
         lstReservations.AddItem modUtilities.SafeDictStr(rec, "reservationRef")
         rowIdx = lstReservations.ListCount - 1

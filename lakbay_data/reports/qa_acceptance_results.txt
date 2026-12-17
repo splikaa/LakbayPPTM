@@ -1,16 +1,16 @@
 LAKBAY VOYAGE - DESKTOP POWERPOINT ACCEPTANCE TEST REPORT
 ================================================================
-Executed At  : 2026-12-17 01:48:36
-PowerPoint   : 16.0 (Lakbay-Voyage_v05.pptm)
+Executed At  : 2026-12-17 17:00:59
+PowerPoint   : 16.0 (Lakbay-Voyage_working_out.pptm)
 Slide Count  : 61
 
 [PASS] CUST-01 Register Customer Account
 [PASS] CUST-02 Login as Guest
-[PASS] CUST-03 Submit Guest Inquiry (Status=NEW) (LV-INQ-2026-0001)
-[PASS] CUST-04 Verify Inquiry Persisted on Disk (Ref=LV-INQ-2026-0001)
-[PASS] CUST-05 Submit Tour Package Reservation (LV-RES-2026-0001)
-[PASS] CUST-06 Submit Airline, Maritime & Hotel Reservations (LV-RES-2026-0002, LV-RES-2026-0003, LV-RES-2026-0004)
-[PASS] CUST-07 Submit Demo Payment Reference (Pending Verification, Separate from Booking) (LV-PAY-2026-0001)
+[PASS] CUST-03 Submit Guest Inquiry (Status=NEW) (LV-INQ-2026-0002)
+[PASS] CUST-04 Verify Inquiry Persisted on Disk (Ref=LV-INQ-2026-0002)
+[PASS] CUST-05 Submit Tour Package Reservation (LV-RES-2026-0006)
+[PASS] CUST-06 Submit Airline, Maritime & Hotel Reservations (LV-RES-2026-0007, LV-RES-2026-0008, LV-RES-2026-0009)
+[PASS] CUST-07 Submit Demo Payment Reference (Pending Verification, Separate from Booking) (LV-PAY-2026-0003)
 [PASS] CUST-08 Booking Status (SUBMITTED) Separate from Payment Status (PENDING VERIFICATION) (Booking=SUBMITTED, Pay=PENDING VERIFICATION)
 [PASS] SEC-01 Guest Blocked from Inquiry Approval in VBA (Blocked: You do not have permission to set inquiry status to APPROVED.)
 [PASS] SEC-02 Guest Blocked from User Management in VBA (Blocked: Administrator permission is required.)
@@ -24,23 +24,29 @@ Slide Count  : 61
 [PASS] MGR-02 Manager Approves Customer Inquiry (Status=APPROVED)
 [PASS] MGR-03 Manager Confirms Reservation (Separate from Payment) (Status=CONFIRMED)
 [PASS] MGR-04 Manager Verifies Payment as PAID (PaymentStatus=PAID)
-[PASS] MGR-05 Manager Generates & Exports Operational Report (c:\Users\Gameiun PeSoNet\pptm-VBA\working\lakbay_data\reports\lakbay_summary_report_20261217_014839.txt)
+[PASS] MGR-05 Manager Generates & Exports Operational Report (C:\Users\Gameiun Peso NEt\Downloads\LakbayPPTM-main\LakbayPPTM-main\working\lakbay_data\reports\lakbay_summary_report_20261217_170107.txt)
 [PASS] MGR-06 Manager Blocked from User Administration (Administrator permission is required.)
 [PASS] ADM-01 Login as Administrator (Role=ADMIN)
-[PASS] ADM-02 Admin Creates New Front Desk Staff Account (LV-USR-0006)
-[PASS] ADM-03 Admin Assigns Role Change (FRONT_DESK -> MANAGER) (Assigned MANAGER to LV-USR-0006)
-[PASS] ADM-04 Admin Views Audit Logs & All System Records (AuditEvents=28)
-[PASS] STAT-01 Customer Logs Back In (User=qa_guest_014836)
+[PASS] ADM-02 Admin Creates New Front Desk Staff Account (LV-USR-0008)
+[PASS] ADM-03 Admin Assigns Role Change (FRONT_DESK -> MANAGER) (Assigned MANAGER to LV-USR-0008)
+[PASS] ADM-04 Admin Views Audit Logs & All System Records (AuditEvents=77)
+[PASS] STAT-01 Customer Logs Back In (User=qa_guest_170059)
 [PASS] STAT-02 Customer Sees Updated APPROVED Inquiry Status & Internal Notes Hidden (ApprovedFound=True, InternalNotesStripped=True)
-[PASS] STAT-03 Customer Sees CONFIRMED Booking Status & PAID Payment Status (Ref=LV-RES-2026-0001)
+[PASS] STAT-03 Customer Sees CONFIRMED Booking Status & PAID Payment Status (Ref=LV-RES-2026-0006)
 [PASS] VAL-01 Reject Invalid Email & Missing Required Fields (Rejected cleanly)
 [PASS] VAL-02 Payment Guard Blocks Raw 16-Digit Card Number (Do not enter real payment card numbers. Enter a demonstration transaction reference (for example, GCASH-2026-8841).)
 [PASS] VAL-03 Reject Past Travel Date & Zero Guests (Rejected cleanly)
-[PASS] UI-01 All 6 Lakbay-Styled UserForms Load & Unload Cleanly (frmTravelInput, frmMyAccount, frmInquiryManager, frmReservationManager, frmUserManager, frmAdminCenter)
-[PASS] UI-02 Live Dashboard KPI Refresh Populates Admin Slide (UsersKPI=6 / 6)
-[PASS] UI-03 All 28 Original ActiveX Shapes Preserved (Dual-Mode Fallback Active) (ActiveXShapes=28, HostActiveXEnabled=False)
+[PASS] SEC-03 Logged-Out User Blocked from Creating Reservation in VBA (Please log in to create a booking or reservation.)
+[PASS] SEC-04 Logged-Out User Blocked from Payment & Booking UI Gate (Please log in to submit a payment.)
+[PASS] UI-01 All 7 Lakbay-Styled UserForms Load & Unload Cleanly (frmTravelInput, frmDatePicker, frmMyAccount, frmInquiryManager, frmReservationManager, frmUserManager, frmAdminCenter)
+[PASS] UI-02 Live Dashboard KPI Refresh Populates Admin Slide (UsersKPI=8 / 8)
+[PASS] UI-03 All 28 Original ActiveX Shapes Preserved (Dual-Mode Fallback Active) (ActiveXShapes=28, VisibleActiveXActive=False)
 [PASS] UI-04 Dynamic Session-Aware Navbar Sync (Admin, Guest, Logged-Out) (Admin=True, Guest=True, LoggedOut=True)
 [PASS] UI-05 UserForm Move & Resize Lock Active on Live HWND (SC_MOVE & SC_SIZE stripped=True)
+[PASS] UI-06 Calendar Date Picker Blocks Past Dates & Allows Today/Future (PastBlocked=True, TodayAllowed=True)
+[PASS] UI-07 Searchable Location Filter & Alphabetical Sorting (Air=True, Port=True, ShortNoEllipsis=True, Hotel=True)
+[PASS] UI-08 Slides 1-3 Click-to-Slide Active & Slides 4-61 Kiosk-Locked (IntroSlides=True, AppKioskLocked=True)
+[PASS] UI-09 Hidden ActiveX Controls Return Nothing (Modal Forms Open Reliably) (HiddenControlsReturnNothing=True)
 
 ================================================================
-SUMMARY: PASSED = 37 | FAILED = 0
+SUMMARY: PASSED = 43 | FAILED = 0

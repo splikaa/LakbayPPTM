@@ -9,6 +9,7 @@ Option Explicit
 
 Private mSection As String
 Private mInitializing As Boolean
+Private mFocusProxies As Collection
 
 Public Sub SetInitialSection(ByVal sectionName As String)
     mSection = UCase$(Trim$(sectionName))
@@ -37,6 +38,7 @@ Private Sub UserForm_Initialize()
     cboAuditRole.AddItem ROLE_GUEST
     cboAuditRole.AddItem "PUBLIC"
     cboAuditRole.ListIndex = 0
+    modUtilities.AttachInputBoxFocusHandlers Me, mFocusProxies
     mInitializing = False
 End Sub
 
@@ -47,8 +49,7 @@ Private Sub UserForm_Activate()
         Exit Sub
     End If
 
-    lblRoleBanner.Caption = "Signed in as: " & modAuthentication.GetCurrentUserFullName() & _
-                            "  |  Role: " & modRoles.GetRoleDisplayName(modAuthentication.GetCurrentUserRole())
+    lblRoleBanner.Caption = modUtilities.FormatRoleBannerText()
 
     cmdTabAudit.Enabled = modRoles.CurrentUserCan(PERM_VIEW_AUDIT)
     cmdTabSettings.Enabled = modRoles.CurrentUserCan(PERM_MANAGE_SETTINGS)
@@ -123,7 +124,7 @@ Private Sub LoadAuditLogs()
     Set logs = modAuditLogs.GetAuditLogsForStaff(cboAuditRole.Text, txtAuditSearch.Text)
     lstAudit.Clear
     lstAudit.ColumnCount = 6
-    lstAudit.ColumnWidths = "75;105;75;68;115;175"
+    lstAudit.ColumnWidths = "72;114;76;76;124;230"
 
     For Each item In logs
         lstAudit.AddItem modUtilities.SafeDictStr(item, "auditId")
@@ -134,7 +135,7 @@ Private Sub LoadAuditLogs()
         lstAudit.List(rowIdx, 4) = modUtilities.SafeDictStr(item, "action")
         lstAudit.List(rowIdx, 5) = modUtilities.SafeDictStr(item, "entityId") & " | " & modUtilities.SafeDictStr(item, "details")
     Next item
-    lblAuditCount.Caption = "Audit events shown: " & CStr(logs.Count)
+    lblAuditCount.Caption = CStr(logs.Count) & IIf(logs.Count = 1, " audit event", " audit events")
 End Sub
 
 Private Sub cmdAuditSearch_Click(): LoadAuditLogs: End Sub

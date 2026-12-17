@@ -12,6 +12,7 @@ Private mPayments As Collection
 Private mSelectedResRef As String
 Private mSelectedPayRef As String
 Private mInitializing As Boolean
+Private mFocusProxies As Collection
 
 Public Sub SetInitialMode(ByVal modeName As String)
     mMode = UCase$(Trim$(modeName))
@@ -47,8 +48,12 @@ Private Sub UserForm_Initialize()
     cmdPayFailed.ForeColor = modConstants.LVColorWhite()
     cmdPayRefund.BackColor = modConstants.LVColorAmber()
     cmdPayRefund.ForeColor = modConstants.LVColorWhite()
+    cmdRefresh.BackColor = modConstants.LVColorSoftSand()
+    cmdRefresh.ForeColor = modConstants.LVColorInk()
     cmdCloseForm.BackColor = modConstants.LVColorSoftSand()
     cmdCloseForm.ForeColor = modConstants.LVColorInk()
+
+    modUtilities.AttachInputBoxFocusHandlers Me, mFocusProxies
 
     cboCatFilter.Clear
     cboCatFilter.AddItem "ALL"
@@ -89,8 +94,7 @@ Private Sub UserForm_Activate()
         Exit Sub
     End If
 
-    lblRoleBanner.Caption = "Signed in as: " & modAuthentication.GetCurrentUserFullName() & _
-                            "  |  Role: " & modRoles.GetRoleDisplayName(modAuthentication.GetCurrentUserRole())
+    lblRoleBanner.Caption = modUtilities.FormatRoleBannerText()
 
     canDecide = modRoles.CurrentUserCan(PERM_DECIDE_RES)
     canRefund = modRoles.CurrentUserCan(PERM_REFUND_PAYMENT)
@@ -104,15 +108,31 @@ Private Sub UserForm_Activate()
 End Sub
 
 Private Sub SwitchMode(ByVal targetMode As String)
+    Dim isRes As Boolean
     mMode = UCase$(Trim$(targetMode))
-    fraReservations.Visible = (mMode = "RESERVATIONS")
-    fraPayments.Visible = (mMode = "PAYMENTS")
+    isRes = (mMode = "RESERVATIONS")
 
-    If mMode = "RESERVATIONS" Then
+    fraReservations.Visible = isRes
+    fraPayments.Visible = Not isRes
+
+    lblCat.Visible = isRes
+    lblBg_cboCatFilter.Visible = isRes
+    cboCatFilter.Visible = isRes
+    lblBk.Visible = isRes
+    lblBg_cboStatusFilter.Visible = isRes
+    cboStatusFilter.Visible = isRes
+
+    If isRes Then
+        lblPy.Left = 596!: lblBg_cboPayFilter.Left = 646!: cboPayFilter.Left = 649!
+        lblBg_cboPayFilter.Width = 84!: cboPayFilter.Width = 79!
+        cmdSearch.Left = 738!
         cmdModeRes.BackColor = modConstants.LVColorGold(): cmdModeRes.ForeColor = modConstants.LVColorWhite()
         cmdModePay.BackColor = modConstants.LVColorSand(): cmdModePay.ForeColor = modConstants.LVColorInk()
         ReloadReservations
     Else
+        lblPy.Left = 236!: lblBg_cboPayFilter.Left = 288!: cboPayFilter.Left = 291!
+        lblBg_cboPayFilter.Width = 148!: cboPayFilter.Width = 143!
+        cmdSearch.Left = 446!
         cmdModePay.BackColor = modConstants.LVColorGold(): cmdModePay.ForeColor = modConstants.LVColorWhite()
         cmdModeRes.BackColor = modConstants.LVColorSand(): cmdModeRes.ForeColor = modConstants.LVColorInk()
         ReloadPayments
@@ -121,6 +141,13 @@ End Sub
 
 Private Sub cmdModeRes_Click(): SwitchMode "RESERVATIONS": End Sub
 Private Sub cmdModePay_Click(): SwitchMode "PAYMENTS": End Sub
+Private Sub cmdRefresh_Click()
+    If mMode = "RESERVATIONS" Then
+        ReloadReservations
+    Else
+        ReloadPayments
+    End If
+End Sub
 
 Private Sub ReloadReservations()
     Dim rec As Object
@@ -130,7 +157,7 @@ Private Sub ReloadReservations()
     Set mReservations = modReservationManagement.ListReservationsForStaff(cboCatFilter.Text, cboStatusFilter.Text, cboPayFilter.Text, txtSearch.Text)
     lstReservations.Clear
     lstReservations.ColumnCount = 7
-    lstReservations.ColumnWidths = "85;95;88;115;68;74;85"
+    lstReservations.ColumnWidths = "94;118;110;166;68;82;94"
 
     keepIdx = -1
     For Each rec In mReservations
@@ -145,7 +172,7 @@ Private Sub ReloadReservations()
         If StrComp(modUtilities.SafeDictStr(rec, "reservationRef"), mSelectedResRef, vbTextCompare) = 0 Then keepIdx = rowIdx
     Next rec
 
-    lblCount.Caption = "Reservations shown: " & CStr(mReservations.Count)
+    lblCount.Caption = CStr(mReservations.Count) & IIf(mReservations.Count = 1, " reservation", " reservations")
     If lstReservations.ListCount > 0 Then
         If keepIdx >= 0 Then lstReservations.ListIndex = keepIdx Else lstReservations.ListIndex = 0
         DisplaySelectedReservation lstReservations.ListIndex
@@ -187,7 +214,7 @@ Private Sub ReloadPayments()
     Set mPayments = modPayments.ListPaymentsForStaff(cboPayFilter.Text, "ALL", txtSearch.Text)
     lstPayments.Clear
     lstPayments.ColumnCount = 7
-    lstPayments.ColumnWidths = "85;85;95;75;90;70;95"
+    lstPayments.ColumnWidths = "94;94;118;82;128;82;134"
 
     keepIdx = -1
     For Each rec In mPayments
@@ -202,13 +229,13 @@ Private Sub ReloadPayments()
         If StrComp(modUtilities.SafeDictStr(rec, "paymentRef"), mSelectedPayRef, vbTextCompare) = 0 Then keepIdx = rowIdx
     Next rec
 
-    lblCount.Caption = "Payment records shown: " & CStr(mPayments.Count)
+    lblCount.Caption = CStr(mPayments.Count) & IIf(mPayments.Count = 1, " payment", " payments")
     If lstPayments.ListCount > 0 Then
         If keepIdx >= 0 Then lstPayments.ListIndex = keepIdx Else lstPayments.ListIndex = 0
         DisplaySelectedPayment lstPayments.ListIndex
     Else
         mSelectedPayRef = ""
-        txtPayDetails.Text = "No demonstration payment submissions match the filter."
+        txtPayDetails.Text = "No payment records match the current filter."
     End If
 End Sub
 

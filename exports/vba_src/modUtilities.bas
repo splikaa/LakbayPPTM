@@ -301,6 +301,7 @@ Public Function GetActiveXControl(ByVal sl As Slide, ByVal ctrlName As String) A
     Dim sh As Shape
     Set sh = FindShapeByName(sl, ctrlName)
     If sh Is Nothing Then Exit Function
+    If sh.Visible <> msoTrue Then Exit Function
     If sh.Type = msoOLEControlObject Then
         On Error Resume Next
         Set GetActiveXControl = sh.OLEFormat.Object
@@ -409,4 +410,367 @@ Public Function IsUserFormMoveAndResizeLocked(ByVal frm As Object) As Boolean
     IsUserFormMoveAndResizeLocked = (LV_GetMenuState(hMenu, LV_SC_MOVE, LV_MF_BYCOMMAND) = -1) And _
                                     (LV_GetMenuState(hMenu, LV_SC_SIZE, LV_MF_BYCOMMAND) = -1)
     On Error GoTo 0
+End Function
+
+Public Sub SortStringArray(ByRef arr() As String)
+    Dim lo As Long, hi As Long
+    Dim i As Long, j As Long
+    Dim tmp As String
+
+    On Error GoTo Done
+    lo = LBound(arr)
+    hi = UBound(arr)
+    If hi <= lo Then Exit Sub
+
+    For i = lo To hi - 1
+        For j = i + 1 To hi
+            If StrComp(arr(i), arr(j), vbTextCompare) > 0 Then
+                tmp = arr(i)
+                arr(i) = arr(j)
+                arr(j) = tmp
+            End If
+        Next j
+    Next i
+Done:
+End Sub
+
+Public Function FilterAndSortChoices(ByVal masterList As Variant, ByVal queryText As String) As Variant
+    Dim q As String
+    Dim qLen As Long
+    Dim itm As Variant
+    Dim sVal As String
+    Dim allCol As New Collection
+    Dim startsCol As New Collection
+    Dim containsCol As New Collection
+    Dim outArr() As String
+    Dim startsArr() As String
+    Dim containsArr() As String
+    Dim idx As Long, k As Long
+
+    q = Trim$(queryText)
+    qLen = Len(q)
+
+    If qLen = 0 Then
+        For Each itm In masterList
+            sVal = Trim$(CStr(itm))
+            If Len(sVal) > 0 Then allCol.Add sVal
+        Next itm
+        If allCol.Count = 0 Then
+            FilterAndSortChoices = Array()
+            Exit Function
+        End If
+        ReDim outArr(0 To allCol.Count - 1)
+        For k = 1 To allCol.Count
+            outArr(k - 1) = CStr(allCol(k))
+        Next k
+        SortStringArray outArr
+        FilterAndSortChoices = outArr
+        Exit Function
+    End If
+
+    For Each itm In masterList
+        sVal = Trim$(CStr(itm))
+        If Len(sVal) > 0 Then
+            If StrComp(Left$(sVal, qLen), q, vbTextCompare) = 0 Then
+                startsCol.Add sVal
+            ElseIf InStr(1, sVal, q, vbTextCompare) > 0 Then
+                containsCol.Add sVal
+            End If
+        End If
+    Next itm
+
+    If startsCol.Count + containsCol.Count = 0 Then
+        FilterAndSortChoices = Array()
+        Exit Function
+    End If
+
+    ReDim outArr(0 To (startsCol.Count + containsCol.Count) - 1)
+    idx = 0
+
+    If startsCol.Count > 0 Then
+        ReDim startsArr(0 To startsCol.Count - 1)
+        For k = 1 To startsCol.Count
+            startsArr(k - 1) = CStr(startsCol(k))
+        Next k
+        SortStringArray startsArr
+        For k = LBound(startsArr) To UBound(startsArr)
+            outArr(idx) = startsArr(k)
+            idx = idx + 1
+        Next k
+    End If
+
+    If containsCol.Count > 0 Then
+        ReDim containsArr(0 To containsCol.Count - 1)
+        For k = 1 To containsCol.Count
+            containsArr(k - 1) = CStr(containsCol(k))
+        Next k
+        SortStringArray containsArr
+        For k = LBound(containsArr) To UBound(containsArr)
+            outArr(idx) = containsArr(k)
+            idx = idx + 1
+        Next k
+    End If
+
+    FilterAndSortChoices = outArr
+End Function
+
+Public Function ExtractAirportCode(ByVal airportLabel As String) As String
+    Dim s As String
+    Dim p1 As Long, p2 As Long
+    Dim inner As String
+
+    s = Trim$(airportLabel)
+    If Len(s) = 0 Then Exit Function
+
+    p1 = InStrRev(s, "(")
+    p2 = InStrRev(s, ")")
+    If p1 > 0 And p2 > p1 + 1 Then
+        inner = UCase$(Trim$(Mid$(s, p1 + 1, p2 - p1 - 1)))
+        If Len(inner) >= 2 And Len(inner) <= 4 Then
+            ExtractAirportCode = inner
+            Exit Function
+        End If
+    End If
+
+    ExtractAirportCode = UCase$(Left$(s, 3))
+End Function
+
+Public Function FormatDisplayDate(ByVal isoDate As String) As String
+    Dim s As String
+    s = Trim$(isoDate)
+    If Len(s) = 0 Then Exit Function
+    If IsDate(s) Then
+        FormatDisplayDate = Format$(CDate(s), "mmm d, yyyy")
+    End If
+End Function
+
+Public Function ExtractCityName(ByVal placeLabel As String) As String
+    Dim s As String
+    Dim dashPos As Long
+    Dim parenPos As Long
+
+    s = Trim$(placeLabel)
+    If Len(s) = 0 Then Exit Function
+
+    dashPos = InStr(s, " - ")
+    If dashPos > 1 Then
+        ExtractCityName = Trim$(Left$(s, dashPos - 1))
+        Exit Function
+    End If
+
+    parenPos = InStr(s, " (")
+    If parenPos > 1 Then
+        ExtractCityName = Trim$(Left$(s, parenPos - 1))
+        Exit Function
+    End If
+
+    ExtractCityName = s
+End Function
+
+Public Function FormatShortPlaceLabel(ByVal placeLabel As String, Optional ByVal maxLen As Long = 34) As String
+    Dim s As String
+    Dim cityPart As String
+    Dim portPart As String
+    Dim codePart As String
+    Dim p1 As Long, p2 As Long, dashPos As Long
+
+    s = Trim$(placeLabel)
+    If Len(s) <= maxLen Then
+        FormatShortPlaceLabel = s
+        Exit Function
+    End If
+
+    p1 = InStrRev(s, "(")
+    p2 = InStrRev(s, ")")
+    If p1 > 0 And p2 > p1 + 1 Then
+        codePart = UCase$(Trim$(Mid$(s, p1 + 1, p2 - p1 - 1)))
+        If Len(codePart) >= 2 And Len(codePart) <= 4 Then
+            cityPart = ExtractCityName(s)
+            s = cityPart & " (" & codePart & ")"
+        End If
+    End If
+
+    If Len(s) > maxLen Then
+        dashPos = InStr(s, " - ")
+        If dashPos > 1 Then
+            cityPart = Trim$(Left$(s, dashPos - 1))
+            portPart = Trim$(Mid$(s, dashPos + 3))
+            If StrComp(Left$(portPart, 8), "Port of ", vbTextCompare) = 0 Then
+                s = portPart
+            ElseIf Len(portPart) > Len(cityPart) And StrComp(Left$(portPart, Len(cityPart) + 1), cityPart & " ", vbTextCompare) = 0 Then
+                s = portPart
+            ElseIf Len(portPart) > 0 Then
+                s = portPart
+            End If
+        End If
+    End If
+
+    If Len(s) > maxLen Then
+        p1 = InStrRev(s, " (")
+        If p1 > 1 Then
+            s = Trim$(Left$(s, p1 - 1))
+        End If
+    End If
+
+    If Len(s) > maxLen Then
+        s = Left$(s, maxLen - 3) & "..."
+    End If
+    FormatShortPlaceLabel = s
+End Function
+
+Public Function GetAirlineAirportList() As Variant
+    Dim arr(0 To 33) As String
+    arr(0) = "Bacolod - Bacolod-Silay Airport (BCD)"
+    arr(1) = "Bali / Denpasar - Ngurah Rai International Airport (DPS)"
+    arr(2) = "Bangkok - Suvarnabhumi Airport (BKK)"
+    arr(3) = "Butuan - Bancasi Airport (BXU)"
+    arr(4) = "Cagayan de Oro - Laguindingan Airport (CGY)"
+    arr(5) = "Camiguin - Camiguin Airport (CGM)"
+    arr(6) = "Caticlan - Godofredo P. Ramos Airport (MPH)"
+    arr(7) = "Cebu - Mactan-Cebu International Airport (CEB)"
+    arr(8) = "Clark - Clark International Airport (CRK)"
+    arr(9) = "Coron / Busuanga - Francisco B. Reyes Airport (USU)"
+    arr(10) = "Cotabato - Awang Airport (CBO)"
+    arr(11) = "Davao - Francisco Bangoy International Airport (DVO)"
+    arr(12) = "Dipolog - Dipolog Airport (DPL)"
+    arr(13) = "Dumaguete - Sibulan Airport (DGT)"
+    arr(14) = "El Nido - Lio Airport (ENI)"
+    arr(15) = "General Santos - General Santos International Airport (GES)"
+    arr(16) = "Iloilo - Iloilo International Airport (ILO)"
+    arr(17) = "Kalibo - Kalibo International Airport (KLO)"
+    arr(18) = "Laoag - Laoag International Airport (LAO)"
+    arr(19) = "Legazpi / Daraga - Bicol International Airport (DRP)"
+    arr(20) = "Manila - Ninoy Aquino International Airport (MNL)"
+    arr(21) = "Osaka - Kansai International Airport (KIX)"
+    arr(22) = "Ozamiz - Labo Airport (OZC)"
+    arr(23) = "Pagadian - Pagadian Airport (PAG)"
+    arr(24) = "Puerto Princesa - Puerto Princesa International Airport (PPS)"
+    arr(25) = "Santorini - Santorini National Airport (JTR)"
+    arr(26) = "Seoul / Incheon - Incheon International Airport (ICN)"
+    arr(27) = "Siargao - Sayak Airport (IAO)"
+    arr(28) = "Singapore - Changi Airport (SIN)"
+    arr(29) = "Surigao - Surigao Airport (SUG)"
+    arr(30) = "Tacloban - Daniel Z. Romualdez Airport (TAC)"
+    arr(31) = "Tagbilaran / Panglao - Bohol-Panglao International Airport (TAG)"
+    arr(32) = "Tokyo / Narita - Narita International Airport (NRT)"
+    arr(33) = "Zamboanga - Zamboanga International Airport (ZAM)"
+    SortStringArray arr
+    GetAirlineAirportList = arr
+End Function
+
+Public Function GetMaritimePortList() As Variant
+    Dim arr(0 To 27) As String
+    arr(0) = "Bacolod - BREDCO Port"
+    arr(1) = "Batangas - Batangas International Port"
+    arr(2) = "Butuan / Nasipit - Port of Nasipit"
+    arr(3) = "Cagayan de Oro - Port of Cagayan de Oro (Macabalan)"
+    arr(4) = "Calapan - Port of Calapan"
+    arr(5) = "Camiguin - Benoni Port"
+    arr(6) = "Caticlan - Caticlan Jetty Port (Boracay)"
+    arr(7) = "Cebu - Pier 1"
+    arr(8) = "Coron - Coron Port"
+    arr(9) = "Cotabato - Polloc Port"
+    arr(10) = "Davao - Sasa Port"
+    arr(11) = "Dipolog / Dapitan - Pulauan Port"
+    arr(12) = "Dumaguete - Port of Dumaguete"
+    arr(13) = "El Nido - El Nido Port"
+    arr(14) = "General Santos - Makar Wharf"
+    arr(15) = "Iloilo - Port of Iloilo"
+    arr(16) = "Kalibo / Dumaguit - Dumaguit Port"
+    arr(17) = "Manila - Manila North Harbor (Pier 4)"
+    arr(18) = "Ormoc - Port of Ormoc"
+    arr(19) = "Ozamiz - Port of Ozamiz"
+    arr(20) = "Pagadian - Port of Pagadian"
+    arr(21) = "Puerto Princesa - Port of Puerto Princesa"
+    arr(22) = "Siargao - Dapa Port"
+    arr(23) = "Siquijor - Port of Siquijor"
+    arr(24) = "Surigao - Port of Surigao"
+    arr(25) = "Tacloban - Port of Tacloban"
+    arr(26) = "Tagbilaran / Panglao - Port of Tagbilaran"
+    arr(27) = "Zamboanga - Port of Zamboanga"
+    SortStringArray arr
+    GetMaritimePortList = arr
+End Function
+
+Public Function GetHotelDestinationList() As Variant
+    Dim d As Object
+    Dim defaults As Variant
+    Dim itm As Variant
+    Dim cat As Object
+    Dim hotels As Collection
+    Dim h As Object
+    Dim loc As String
+    Dim keysArr() As String
+    Dim k As Variant
+    Dim idx As Long
+
+    Set d = NewDict()
+    defaults = Array("Baguio, Benguet", "Bali, Indonesia", "Bangkok, Thailand", "Boracay, Aklan", _
+                     "Camiguin", "Cebu City, Cebu", "Coron, Palawan", "Davao City, Davao", _
+                     "El Nido, Palawan", "General Luna, Siargao", "Iloilo City, Iloilo", _
+                     "Manila, Metro Manila", "Panglao, Bohol", "Puerto Princesa, Palawan", _
+                     "Santorini, Greece", "Seoul, South Korea", "Singapore", _
+                     "Tagaytay, Cavite", "Tokyo, Japan")
+    For Each itm In defaults
+        d(CStr(itm)) = True
+    Next itm
+
+    On Error Resume Next
+    Set cat = modDataStorage.LoadObject(FILE_CATALOG)
+    Set hotels = SafeDictCol(cat, "hotels")
+    For Each h In hotels
+        loc = Trim$(SafeDictStr(h, "location"))
+        If Len(loc) > 0 Then d(loc) = True
+    Next h
+    On Error GoTo 0
+
+    ReDim keysArr(0 To d.Count - 1)
+    idx = 0
+    For Each k In d.Keys
+        keysArr(idx) = CStr(k)
+        idx = idx + 1
+    Next k
+    SortStringArray keysArr
+    GetHotelDestinationList = keysArr
+End Function
+
+Public Sub AttachInputBoxFocusHandlers(ByVal frm As Object, ByRef proxyCol As Collection)
+    Set proxyCol = New Collection
+    If frm Is Nothing Then Exit Sub
+    BindFocusHandlersInContainer frm, proxyCol
+End Sub
+
+Private Sub BindFocusHandlersInContainer(ByVal container As Object, ByVal proxyCol As Collection)
+    Dim c As Object
+    Dim targetName As String
+    Dim t As Object
+    Dim p As clsInputBoxFocus
+
+    On Error Resume Next
+    For Each c In container.Controls
+        If TypeName(c) = "Label" And Left$(c.Name, 6) = "lblBg_" Then
+            targetName = Mid$(c.Name, 7)
+            Set t = Nothing
+            Set t = container.Controls(targetName)
+            If Not t Is Nothing Then
+                Set p = New clsInputBoxFocus
+                Set p.BoxBg = c
+                If TypeName(t) = "TextBox" Then
+                    Set p.TargetTextBox = t
+                    proxyCol.Add p
+                ElseIf TypeName(t) = "ComboBox" Then
+                    Set p.TargetComboBox = t
+                    proxyCol.Add p
+                End If
+            End If
+        ElseIf TypeName(c) = "Frame" Then
+            BindFocusHandlersInContainer c, proxyCol
+        End If
+    Next c
+    On Error GoTo 0
+End Sub
+
+Public Function FormatRoleBannerText() As String
+    FormatRoleBannerText = modAuthentication.GetCurrentUsername() & "  |  " & _
+                           modRoles.GetRoleDisplayName(modAuthentication.GetCurrentUserRole())
 End Function

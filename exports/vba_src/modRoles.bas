@@ -92,6 +92,23 @@ Public Function RequireLoggedIn(ByVal contextAction As String, Optional ByVal si
     RequireLoggedIn = False
 End Function
 
+Public Function RequireLoginForBooking(ByVal bookingContext As String, Optional ByVal redirectToLogin As Boolean = True) As Boolean
+    Dim resp As VbMsgBoxResult
+    If modAuthentication.IsLoggedIn() Then
+        RequireLoginForBooking = True
+        Exit Function
+    End If
+    modAuditLogs.WriteAuditLog "BOOKING_BLOCKED", "AUTH", bookingContext, "", "UNAUTHENTICATED", "Login required for booking: " & bookingContext
+    If Not SuppressPermissionDialogs Then
+        resp = MsgBox("Please log in to your account to continue with " & bookingContext & "." & vbCrLf & vbCrLf & _
+                      "Go to the Login screen now?", vbYesNo + vbInformation, APP_NAME & " - Login Required")
+        If resp = vbYes And redirectToLogin Then
+            modNavigation.GoToPage TAG_LOGIN
+        End If
+    End If
+    RequireLoginForBooking = False
+End Function
+
 Public Function RequirePermission(ByVal permCode As String, ByVal contextAction As String, Optional ByVal silent As Boolean = False) As Boolean
     If Not RequireLoggedIn(contextAction, silent) Then Exit Function
 

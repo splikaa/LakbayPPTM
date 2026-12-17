@@ -394,9 +394,9 @@ Public Sub HandleSlide34ResetPassword()
     End If
     If Len(emailVal) = 0 Then
         frmTravelInput.ConfigureSingleInputMode "Reset Password", _
-            "Enter the email address associated with your Lakbay Voyage account.", _
+            "Enter the email address associated with your account.", _
             "Registered Email Address *", "", "Send Reset Link", _
-            "Password reset instructions are logged for this demonstration."
+            "A password reset notice will be logged for your account."
         frmTravelInput.Show vbModal
         If Not frmTravelInput.WasSubmitted Then Exit Sub
         emailVal = Trim$(frmTravelInput.OutField1)
@@ -418,8 +418,8 @@ Public Sub HandleSlide34ResetPassword()
 
     modAuditLogs.WriteAuditLog "PASSWORD_RESET_REQUEST", "USER", emailVal, "", IIf(found, "MATCHED", "NOT_FOUND"), "Demo password reset requested."
     If Not ctrlEmail Is Nothing Then ctrlEmail.Text = ""
-    MsgBox "If an account matches '" & emailVal & "', password reset instructions have been logged for this demonstration." & vbCrLf & _
-           "For staff or demo credential assistance, contact an Administrator.", vbInformation, APP_NAME & " - Password Reset"
+    MsgBox "If an account matches '" & emailVal & "', password reset instructions have been logged." & vbCrLf & _
+           "For staff account assistance, contact an Administrator.", vbInformation, APP_NAME & " - Password Reset"
     modNavigation.GoToPage TAG_LOGIN
     Exit Sub
 ErrHandler:

@@ -28,6 +28,12 @@ Private mAddServiceCost As Double
 Private mDiscountPct As Double
 Private mSpecialRequests As String
 
+Private mCardHotelName(1 To 3) As String
+Private mCardLocation(1 To 3) As String
+Private mCardRoomType(1 To 3) As String
+Private mCardRate(1 To 3) As Double
+Private mCardAmenities(1 To 3) As String
+
 Public Sub EnsureDefaultHotelContext()
     If Len(mLocation) > 0 Then Exit Sub
     mLocation = "Boracay, Aklan"
@@ -37,10 +43,17 @@ Public Sub EnsureDefaultHotelContext()
     mRooms = 1
     mGuests = 2
     mRoomPref = "Deluxe Ocean View"
-    mSelHotelName = "Boracay Horizon Beach Resort"
-    mSelRoomType = "Deluxe Ocean View"
-    mSelRatePerNight = 4800#
-    mSelAmenities = "Daily breakfast, beachfront pool, airport shuttle"
+    ResetDefaultHotelCards
+    mSelHotelName = mCardHotelName(1)
+    mSelRoomType = mCardRoomType(1)
+    mSelRatePerNight = mCardRate(1)
+    mSelAmenities = mCardAmenities(1)
+End Sub
+
+Private Sub ResetDefaultHotelCards()
+    mCardHotelName(1) = "Boracay Horizon Beach Resort": mCardLocation(1) = "Boracay, Aklan": mCardRoomType(1) = "Deluxe Ocean View": mCardRate(1) = 4800#: mCardAmenities(1) = "Daily breakfast, beachfront pool, airport shuttle"
+    mCardHotelName(2) = "El Nido Lagoon Suites": mCardLocation(2) = "El Nido, Palawan": mCardRoomType(2) = "Lagoon Garden Villa": mCardRate(2) = 6200#: mCardAmenities(2) = "Daily breakfast, kayak access, island tour desk"
+    mCardHotelName(3) = "Bohol Panglao Palm Retreat": mCardLocation(3) = "Panglao, Bohol": mCardRoomType(3) = "Superior Poolside Room": mCardRate(3) = 3900#: mCardAmenities(3) = "Daily breakfast, beach shuttle, high-speed Wi-Fi"
 End Sub
 
 Public Sub RefreshHotelSearchSlide()
@@ -86,11 +99,92 @@ End Sub
 
 Public Sub Hotel_SearchHotels()
     Dim sl As Slide
+    Dim cat As Object
+    Dim hotels As Collection
+    Dim cityToken As String
+    Dim commaPos As Long
+    Dim cnt As Long
+    Dim namesArr() As String, locsArr() As String, roomsArr() As String, amArr() As String
+    Dim ratesArr() As Double, scoresArr() As Long
+    Dim h As Object
+    Dim i As Long, j As Long
+    Dim tmpS As String, tmpD As Double, tmpL As Long
+    Dim hLoc As String
+
     EnsureDefaultHotelContext
+    ResetDefaultHotelCards
+
+    cityToken = Trim$(mLocation)
+    commaPos = InStr(cityToken, ",")
+    If commaPos > 1 Then cityToken = Trim$(Left$(cityToken, commaPos - 1))
+
+    On Error Resume Next
+    Set cat = modDataStorage.LoadObject(FILE_CATALOG)
+    Set hotels = modUtilities.SafeDictCol(cat, "hotels")
+    On Error GoTo 0
+
+    If Not hotels Is Nothing Then
+        If hotels.Count >= 3 Then
+            cnt = hotels.Count
+            ReDim namesArr(1 To cnt)
+            ReDim locsArr(1 To cnt)
+            ReDim roomsArr(1 To cnt)
+            ReDim amArr(1 To cnt)
+            ReDim ratesArr(1 To cnt)
+            ReDim scoresArr(1 To cnt)
+
+            i = 0
+            For Each h In hotels
+                i = i + 1
+                namesArr(i) = modUtilities.SafeDictStr(h, "name")
+                locsArr(i) = modUtilities.SafeDictStr(h, "location")
+                roomsArr(i) = modUtilities.SafeDictStr(h, "roomType", "Deluxe Room")
+                ratesArr(i) = modUtilities.SafeDictDbl(h, "ratePerNight", 4200#)
+                amArr(i) = modUtilities.SafeDictStr(h, "amenities", "Daily breakfast, Wi-Fi")
+                hLoc = locsArr(i)
+                If StrComp(hLoc, mLocation, vbTextCompare) = 0 Then
+                    scoresArr(i) = 0
+                ElseIf Len(cityToken) > 0 And InStr(1, hLoc, cityToken, vbTextCompare) > 0 Then
+                    scoresArr(i) = 1
+                Else
+                    scoresArr(i) = 2
+                End If
+            Next h
+
+            For i = 1 To cnt - 1
+                For j = i + 1 To cnt
+                    If scoresArr(j) < scoresArr(i) Or _
+                       (scoresArr(j) = scoresArr(i) And StrComp(namesArr(j), namesArr(i), vbTextCompare) < 0) Then
+                        tmpL = scoresArr(i): scoresArr(i) = scoresArr(j): scoresArr(j) = tmpL
+                        tmpS = namesArr(i): namesArr(i) = namesArr(j): namesArr(j) = tmpS
+                        tmpS = locsArr(i): locsArr(i) = locsArr(j): locsArr(j) = tmpS
+                        tmpS = roomsArr(i): roomsArr(i) = roomsArr(j): roomsArr(j) = tmpS
+                        tmpS = amArr(i): amArr(i) = amArr(j): amArr(j) = tmpS
+                        tmpD = ratesArr(i): ratesArr(i) = ratesArr(j): ratesArr(j) = tmpD
+                    End If
+                Next j
+            Next i
+
+            For i = 1 To 3
+                mCardHotelName(i) = namesArr(i)
+                mCardLocation(i) = locsArr(i)
+                mCardRoomType(i) = roomsArr(i)
+                mCardRate(i) = ratesArr(i)
+                mCardAmenities(i) = amArr(i)
+            Next i
+        End If
+    End If
+
     Set sl = modNavigation.GetSlideByTag(TAG_HOTEL_RESULTS)
     If Not sl Is Nothing Then
         modUtilities.SetShapeTextSafe sl, "lblHtlResultsSub", _
             mLocation & "  |  " & mCheckIn & " to " & mCheckOut & " (" & CStr(mNights) & " nights)  |  " & CStr(mGuests) & " guest(s), " & CStr(mRooms) & " room(s)"
+        For i = 1 To 3
+            modUtilities.SetShapeTextSafe sl, "hN_" & CStr(i), mCardHotelName(i)
+            modUtilities.SetShapeTextSafe sl, "hL_" & CStr(i), mCardLocation(i) & "  |  " & mCardRoomType(i)
+            modUtilities.SetShapeTextSafe sl, "hA_" & CStr(i), mCardAmenities(i)
+            modUtilities.SetShapeTextSafe sl, "hP_" & CStr(i), modUtilities.FormatPhpWhole(mCardRate(i)) & " / night"
+        Next i
     End If
     modAuditLogs.WriteAuditLog "HOTEL_INQUIRY", "HOTEL", mLocation, "", mRoomPref, "Check-in: " & mCheckIn & " | Nights: " & CStr(mNights)
     modNavigation.GoToPage TAG_HOTEL_RESULTS
@@ -101,18 +195,25 @@ Public Sub Hotel_SendHotelInquiry()
 End Sub
 
 Public Sub Hotel_SelectHotel1()
-    SelectHotelInternal "Boracay Horizon Beach Resort", "Deluxe Ocean View", 4800#, "Daily breakfast, beachfront pool, airport shuttle"
+    EnsureDefaultHotelContext
+    If Len(mCardHotelName(1)) = 0 Then ResetDefaultHotelCards
+    SelectHotelInternal mCardHotelName(1), mCardRoomType(1), mCardRate(1), mCardAmenities(1)
 End Sub
 
 Public Sub Hotel_SelectHotel2()
-    SelectHotelInternal "El Nido Lagoon Suites", "Lagoon Garden Villa", 6200#, "Daily breakfast, kayak access, island tour desk"
+    EnsureDefaultHotelContext
+    If Len(mCardHotelName(2)) = 0 Then ResetDefaultHotelCards
+    SelectHotelInternal mCardHotelName(2), mCardRoomType(2), mCardRate(2), mCardAmenities(2)
 End Sub
 
 Public Sub Hotel_SelectHotel3()
-    SelectHotelInternal "Bohol Panglao Palm Retreat", "Superior Poolside Room", 3900#, "Daily breakfast, beach shuttle, high-speed Wi-Fi"
+    EnsureDefaultHotelContext
+    If Len(mCardHotelName(3)) = 0 Then ResetDefaultHotelCards
+    SelectHotelInternal mCardHotelName(3), mCardRoomType(3), mCardRate(3), mCardAmenities(3)
 End Sub
 
 Private Sub SelectHotelInternal(ByVal hName As String, ByVal rType As String, ByVal rate As Double, ByVal amenities As String)
+    If Not modRoles.RequireLoginForBooking("Hotel Reservation") Then Exit Sub
     EnsureDefaultHotelContext
     mSelHotelName = hName
     mSelRoomType = rType
@@ -154,6 +255,7 @@ Public Sub RefreshHotelDetailsSlide()
 End Sub
 
 Public Sub Hotel_EditReservationDetails()
+    If Not modRoles.RequireLoginForBooking("Hotel Reservation") Then Exit Sub
     EnsureDefaultHotelContext
     frmTravelInput.ConfigureHotelGuestDetails mGuestName, mGuestEmail, mGuestContact, mAddServices, mSpecialRequests
     frmTravelInput.Show vbModal
@@ -175,6 +277,7 @@ End Sub
 Public Sub Hotel_ContinueToReview()
     Dim draft As Object
     Dim baseAmt As Double, taxAmt As Double, discAmt As Double
+    If Not modRoles.RequireLoginForBooking("Hotel Reservation") Then Exit Sub
     EnsureDefaultHotelContext
 
     If Not modValidation.IsRequiredFilled(mGuestName) Or Not modValidation.IsValidEmail(mGuestEmail) Or _

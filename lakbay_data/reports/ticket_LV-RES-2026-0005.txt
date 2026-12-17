@@ -1,0 +1,14 @@
+LAKBAY VOYAGE - AIRLINE BOOKING RECEIPT (DEMONSTRATION)
+==========================================================
+Booking Reference : LV-RES-2026-0005
+Payment Reference : LV-PAY-2026-0002 (GCash)
+Passenger         : Yuri Garc
+Email / Mobile    : mob@gmail.com / 9265545624
+Flight            : Island Wings IW 205 (Business)
+Route             : Manila (MNL) -> El Nido (ENI)
+Schedule          : 2026-12-24 (10:15 - 11:50)
+Passengers        : 1
+Total Amount      : PHP 5,535.00
+Booking Status    : SUBMITTED
+Payment Status    : PENDING VERIFICATION
+Generated At      : 2026-12-17 16:33:46

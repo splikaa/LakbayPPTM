@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmInquiryManager 
-   Caption         =   "Lakbay Voyage - Staff Inquiry Management"
-   ClientHeight    =   9255.001
+   Caption         =   "Lakbay Voyage - Inquiry Queue"
+   ClientHeight    =   10050
    ClientLeft      =   120
    ClientTop       =   465
-   ClientWidth     =   13920
+   ClientWidth     =   15360
    OleObjectBlob   =   "frmInquiryManager.frx":0000
 End
 Attribute VB_Name = "frmInquiryManager"
@@ -23,6 +23,7 @@ Option Explicit
 Private mInquiries As Collection
 Private mSelectedRef As String
 Private mInitializing As Boolean
+Private mFocusProxies As Collection
 
 Private Sub UserForm_Initialize()
     mInitializing = True
@@ -67,6 +68,7 @@ Private Sub UserForm_Initialize()
     cboCatFilter.AddItem INQ_CAT_MARITIME
     cboCatFilter.AddItem INQ_CAT_HOTEL
     cboCatFilter.ListIndex = 0
+    modUtilities.AttachInputBoxFocusHandlers Me, mFocusProxies
     mInitializing = False
 End Sub
 
@@ -78,8 +80,7 @@ Private Sub UserForm_Activate()
         Exit Sub
     End If
 
-    lblRoleBanner.Caption = "Signed in as: " & modAuthentication.GetCurrentUserFullName() & _
-                            "  |  Role: " & modRoles.GetRoleDisplayName(modAuthentication.GetCurrentUserRole())
+    lblRoleBanner.Caption = modUtilities.FormatRoleBannerText()
 
     canDecide = modRoles.CurrentUserCan(PERM_DECIDE_INQ)
     cmdApprove.Enabled = canDecide
@@ -97,7 +98,7 @@ Private Sub ReloadQueue()
     Set mInquiries = modInquiryManagement.ListInquiriesForStaff(cboStatusFilter.Text, cboCatFilter.Text, txtSearch.Text)
     lstInquiries.Clear
     lstInquiries.ColumnCount = 6
-    lstInquiries.ColumnWidths = "88;110;95;155;75;85"
+    lstInquiries.ColumnWidths = "96;124;104;214;76;102"
 
     keepIdx = -1
     For Each rec In mInquiries
@@ -113,7 +114,7 @@ Private Sub ReloadQueue()
         End If
     Next rec
 
-    lblCount.Caption = "Showing " & CStr(mInquiries.Count) & " inquiry record(s)"
+    lblCount.Caption = CStr(mInquiries.Count) & IIf(mInquiries.Count = 1, " inquiry", " inquiries")
     If lstInquiries.ListCount > 0 Then
         If keepIdx >= 0 Then lstInquiries.ListIndex = keepIdx Else lstInquiries.ListIndex = 0
         DisplaySelectedInquiry lstInquiries.ListIndex

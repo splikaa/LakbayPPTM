@@ -35,6 +35,12 @@ Public Function SubmitDemoPayment(ByVal resRef As String, ByVal paymentMethod As
     On Error GoTo ErrHandler
     modDataStorage.EnsureDataStoreInitialized
 
+    If Not modAuthentication.IsLoggedIn() Then
+        outError = "Please log in to submit a payment."
+        modAuditLogs.WriteAuditLog "PAYMENT_BLOCKED", "PAYMENT", resRef, "", "UNAUTHENTICATED", "Direct payment submission blocked while logged out."
+        Exit Function
+    End If
+
     resRef = Trim$(resRef)
     accountName = modUtilities.SingleLineText(accountName)
     transactionRef = Trim$(transactionRef)
@@ -258,7 +264,7 @@ Public Sub RefreshPayPortalSlide()
     Else
         modUtilities.SetShapeTextSafe sl, "lblPayRef", "Click 'Lookup Reservation' to load a booking"
         modUtilities.SetShapeTextSafe sl, "lblPayService", "Supports Tour Packages, Flights, Vessels, Hotels, and General Reservations"
-        modUtilities.SetShapeTextSafe sl, "lblPayCustomer", "Methods: GCash, Maya, Bank Transfer, or Cash (Demonstration Only)"
+        modUtilities.SetShapeTextSafe sl, "lblPayCustomer", "Methods: GCash, Maya, Bank Transfer, or Cash"
         modUtilities.SetShapeTextSafe sl, "lblPayAmount", "PHP 0.00"
         modUtilities.SetShapeTextSafe sl, "lblPayStatus", "No reservation loaded"
     End If
@@ -270,8 +276,8 @@ Public Sub PayPortal_LookupReservation()
 
     frmTravelInput.ConfigureSingleInputMode "Find Reservation", _
         "Enter your booking reference to review balance and submit payment.", _
-        "Reservation Reference (e.g. LV-RES-2026-0001) *", mActivePaymentResRef, _
-        "Find Reservation", "Locate your reference in My Reservations or Booking Confirmation."
+        "Reservation Reference *", mActivePaymentResRef, _
+        "Find Reservation", "Enter the reference from My Reservations."
     frmTravelInput.Show vbModal
     If Not frmTravelInput.WasSubmitted Then Exit Sub
     refInput = Trim$(frmTravelInput.OutField1)
@@ -292,6 +298,8 @@ Public Sub PayPortal_SubmitPayment()
     Dim payRef As String
     Dim errMsg As String
 
+    If Not modRoles.RequireLoginForBooking("Payment Submission") Then Exit Sub
+
     If Len(mActivePaymentResRef) = 0 Then
         PayPortal_LookupReservation
         If Len(mActivePaymentResRef) = 0 Then Exit Sub
@@ -310,7 +318,7 @@ Public Sub PayPortal_SubmitPayment()
     If SubmitDemoPayment(mActivePaymentResRef, frmTravelInput.OutField1, frmTravelInput.OutField2, _
                          frmTravelInput.OutField3, frmTravelInput.OutField4, payRef, errMsg) Then
         RefreshPayPortalSlide
-        MsgBox "Demonstration Payment Recorded!" & vbCrLf & vbCrLf & _
+        MsgBox "Payment Recorded" & vbCrLf & vbCrLf & _
                "Payment Reference     : " & payRef & vbCrLf & _
                "Reservation Reference : " & mActivePaymentResRef & vbCrLf & _
                "Method                : " & frmTravelInput.OutField1 & vbCrLf & _

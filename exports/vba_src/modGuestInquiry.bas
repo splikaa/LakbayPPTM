@@ -31,6 +31,10 @@ Public Sub PrefillInquiryFormForCurrentUser()
         If Not c1 Is Nothing Then If Len(Trim$(c1.Text)) = 0 Then c1.Text = modAuthentication.GetCurrentUserFullName()
         If Not c2 Is Nothing Then If Len(Trim$(c2.Text)) = 0 Then c2.Text = modAuthentication.GetCurrentUserEmail()
         If Not c3 Is Nothing Then If Len(Trim$(c3.Text)) = 0 Then c3.Text = modAuthentication.GetCurrentUserContact()
+    Else
+        modUtilities.SetShapeTextSafe sl, "fldInqName", "Click to enter full name"
+        modUtilities.SetShapeTextSafe sl, "fldInqEmail", "Click to enter email address"
+        modUtilities.SetShapeTextSafe sl, "fldInqPhone", "Click to enter contact number"
     End If
     On Error GoTo 0
 End Sub
@@ -190,6 +194,10 @@ Public Sub SubmitGuestInquiryFromSlide35()
         catName = frmTravelInput.OutField4
         subj = frmTravelInput.OutField5
         msgText = frmTravelInput.OutField6
+        mSelectedCategory = catName
+        If Not sl Is Nothing Then
+            HighlightInquiryCategoryPill sl, mSelectedCategory
+        End If
     Else
         fName = c1.Text
         eMail = c2.Text

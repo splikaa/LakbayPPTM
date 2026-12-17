@@ -35,22 +35,36 @@ Private mSavedResRef As String
 Private mLastPayMethod As String
 Private mLastPayRef As String
 
+Private mCardAirline(1 To 3) As String
+Private mCardFlightNo(1 To 3) As String
+Private mCardDepTime(1 To 3) As String
+Private mCardArrTime(1 To 3) As String
+Private mCardBaseFare(1 To 3) As Double
+Private mCardTaxFee(1 To 3) As Double
+
 Public Sub EnsureDefaultFlightContext()
     If Len(mOrigin) > 0 Then Exit Sub
-    mOrigin = "Manila (MNL)"
-    mDestination = "Cebu (CEB)"
+    mOrigin = "Manila - Ninoy Aquino International Airport (MNL)"
+    mDestination = "Cebu - Mactan-Cebu International Airport (CEB)"
     mDepDate = Format$(Date + 14, "yyyy-mm-dd")
     mRetDate = Format$(Date + 18, "yyyy-mm-dd")
     mTripType = "Round trip"
     mPaxCount = 1
     mCabinClass = "Economy"
     mPrefAirline = "Any airline"
-    mSelAirline = "Sampaguita Air"
-    mSelFlightNo = "SA 101"
-    mSelDepTime = "06:30"
-    mSelArrTime = "08:00"
-    mSelBaseFare = 3450#
-    mSelTaxFee = 350#
+    ResetDefaultCards
+    mSelAirline = mCardAirline(1)
+    mSelFlightNo = mCardFlightNo(1)
+    mSelDepTime = mCardDepTime(1)
+    mSelArrTime = mCardArrTime(1)
+    mSelBaseFare = mCardBaseFare(1)
+    mSelTaxFee = mCardTaxFee(1)
+End Sub
+
+Private Sub ResetDefaultCards()
+    mCardAirline(1) = "Sampaguita Air": mCardFlightNo(1) = "SA 101": mCardDepTime(1) = "06:30": mCardArrTime(1) = "08:00": mCardBaseFare(1) = 3450#: mCardTaxFee(1) = 350#
+    mCardAirline(2) = "Island Wings":   mCardFlightNo(2) = "IW 205": mCardDepTime(2) = "10:15": mCardArrTime(2) = "11:50": mCardBaseFare(2) = 2980#: mCardTaxFee(2) = 320#
+    mCardAirline(3) = "Pearl Pacific":  mCardFlightNo(3) = "PP 330": mCardDepTime(3) = "15:40": mCardArrTime(3) = "17:10": mCardBaseFare(3) = 3890#: mCardTaxFee(3) = 380#
 End Sub
 
 Public Sub RefreshFlightSearchSlide()
@@ -59,10 +73,10 @@ Public Sub RefreshFlightSearchSlide()
     Set sl = modNavigation.GetSlideByTag(TAG_FLIGHT_SEARCH)
     If sl Is Nothing Then Exit Sub
 
-    modUtilities.SetShapeTextSafe sl, "TextBox 3271", mOrigin
-    modUtilities.SetShapeTextSafe sl, "TextBox 3277", mDestination
+    modUtilities.SetShapeTextSafe sl, "TextBox 3271", modUtilities.FormatShortPlaceLabel(mOrigin)
+    modUtilities.SetShapeTextSafe sl, "TextBox 3277", modUtilities.FormatShortPlaceLabel(mDestination)
     modUtilities.SetShapeTextSafe sl, "TextBox 3283", mDepDate
-    modUtilities.SetShapeTextSafe sl, "TextBox 3289", mRetDate
+    modUtilities.SetShapeTextSafe sl, "TextBox 3289", IIf(Len(mRetDate) > 0, mRetDate, "One way")
     modUtilities.SetShapeTextSafe sl, "TextBox 3295", mTripType
     modUtilities.SetShapeTextSafe sl, "TextBox 3301", CStr(mPaxCount) & IIf(mPaxCount = 1, " Adult", " Adults")
     modUtilities.SetShapeTextSafe sl, "TextBox 3307", mCabinClass
@@ -93,16 +107,77 @@ End Sub
 Public Sub Airline_SearchFlights()
     Dim sl As Slide
     Dim mult As Double
+    Dim origCode As String, destCode As String
+    Dim i As Long, j As Long
+    Dim sAir As String, sNo As String, sDep As String, sArr As String
+    Dim dBase As Double, dTax As Double
+    Dim scoreI As Long, scoreJ As Long
+
     EnsureDefaultFlightContext
+    ResetDefaultCards
+
+    ' Prioritize matching preferred airline first when selected
+    If Len(mPrefAirline) > 0 And StrComp(mPrefAirline, "Any airline", vbTextCompare) <> 0 Then
+        Select Case LCase$(Trim$(mPrefAirline))
+            Case "philippine airlines"
+                mCardAirline(1) = "Philippine Airlines": mCardFlightNo(1) = "PR 184": mCardDepTime(1) = "07:00": mCardArrTime(1) = "08:30": mCardBaseFare(1) = 3650#: mCardTaxFee(1) = 360#
+            Case "cebu pacific"
+                mCardAirline(1) = "Cebu Pacific": mCardFlightNo(1) = "5J 561": mCardDepTime(1) = "09:20": mCardArrTime(1) = "10:55": mCardBaseFare(1) = 2890#: mCardTaxFee(1) = 320#
+            Case "airasia philippines"
+                mCardAirline(1) = "AirAsia Philippines": mCardFlightNo(1) = "Z2 775": mCardDepTime(1) = "12:15": mCardArrTime(1) = "13:50": mCardBaseFare(1) = 2790#: mCardTaxFee(1) = 310#
+            Case "pal express"
+                mCardAirline(1) = "PAL Express": mCardFlightNo(1) = "2P 2145": mCardDepTime(1) = "08:40": mCardArrTime(1) = "10:15": mCardBaseFare(1) = 3350#: mCardTaxFee(1) = 350#
+            Case "sunlight air"
+                mCardAirline(1) = "Sunlight Air": mCardFlightNo(1) = "2R 882": mCardDepTime(1) = "11:10": mCardArrTime(1) = "12:40": mCardBaseFare(1) = 3190#: mCardTaxFee(1) = 330#
+            Case "airswift"
+                mCardAirline(1) = "AirSWIFT": mCardFlightNo(1) = "T6 112": mCardDepTime(1) = "13:25": mCardArrTime(1) = "14:55": mCardBaseFare(1) = 3950#: mCardTaxFee(1) = 380#
+            Case Else
+                For i = 1 To 2
+                    For j = i + 1 To 3
+                        scoreI = IIf(StrComp(mCardAirline(i), mPrefAirline, vbTextCompare) = 0, 0, 1)
+                        scoreJ = IIf(StrComp(mCardAirline(j), mPrefAirline, vbTextCompare) = 0, 0, 1)
+                        If scoreJ < scoreI Then
+                            sAir = mCardAirline(i): sNo = mCardFlightNo(i): sDep = mCardDepTime(i): sArr = mCardArrTime(i): dBase = mCardBaseFare(i): dTax = mCardTaxFee(i)
+                            mCardAirline(i) = mCardAirline(j): mCardFlightNo(i) = mCardFlightNo(j): mCardDepTime(i) = mCardDepTime(j): mCardArrTime(i) = mCardArrTime(j): mCardBaseFare(i) = mCardBaseFare(j): mCardTaxFee(i) = mCardTaxFee(j)
+                            mCardAirline(j) = sAir: mCardFlightNo(j) = sNo: mCardDepTime(j) = sDep: mCardArrTime(j) = sArr: mCardBaseFare(j) = dBase: mCardTaxFee(j) = dTax
+                        End If
+                    Next j
+                Next i
+        End Select
+    End If
 
     mult = CabinMultiplier(mCabinClass)
+    origCode = modUtilities.ExtractAirportCode(mOrigin)
+    destCode = modUtilities.ExtractAirportCode(mDestination)
+
     Set sl = modNavigation.GetSlideByTag(TAG_FLIGHT_RESULTS)
     If Not sl Is Nothing Then
         modUtilities.SetShapeTextSafe sl, "Google Shape;3297;p84", _
-            mOrigin & " -> " & mDestination & "  |  " & mDepDate & "  |  " & CStr(mPaxCount) & " passenger(s)  |  " & mCabinClass & " (" & mTripType & ")"
-        modUtilities.SetShapeTextSafe sl, "Google Shape;3313;p84", modUtilities.FormatPhpWhole(3450# * mult)
-        modUtilities.SetShapeTextSafe sl, "Google Shape;3324;p84", modUtilities.FormatPhpWhole(2980# * mult)
-        modUtilities.SetShapeTextSafe sl, "Google Shape;3335;p84", modUtilities.FormatPhpWhole(3890# * mult)
+            modUtilities.FormatShortPlaceLabel(mOrigin) & " to " & modUtilities.FormatShortPlaceLabel(mDestination) & "  |  " & mDepDate & "  |  " & CStr(mPaxCount) & IIf(mPaxCount = 1, " passenger", " passengers") & "  |  " & mCabinClass & " (" & mTripType & ")"
+
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3305;p84", mCardAirline(1)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3306;p84", "Flight " & mCardFlightNo(1)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3307;p84", mCardDepTime(1)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3308;p84", origCode
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3311;p84", mCardArrTime(1)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3312;p84", destCode
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3313;p84", modUtilities.FormatPhpWhole(mCardBaseFare(1) * mult)
+
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3316;p84", mCardAirline(2)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3317;p84", "Flight " & mCardFlightNo(2)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3318;p84", mCardDepTime(2)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3319;p84", origCode
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3322;p84", mCardArrTime(2)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3323;p84", destCode
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3324;p84", modUtilities.FormatPhpWhole(mCardBaseFare(2) * mult)
+
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3327;p84", mCardAirline(3)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3328;p84", "Flight " & mCardFlightNo(3)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3329;p84", mCardDepTime(3)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3330;p84", origCode
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3333;p84", mCardArrTime(3)
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3334;p84", destCode
+        modUtilities.SetShapeTextSafe sl, "Google Shape;3335;p84", modUtilities.FormatPhpWhole(mCardBaseFare(3) * mult)
     End If
 
     modAuditLogs.WriteAuditLog "FLIGHT_INQUIRY", "AIRLINE", mOrigin & "->" & mDestination, "", mCabinClass, _
@@ -118,14 +193,29 @@ Private Function CabinMultiplier(ByVal cabin As String) As Double
     End Select
 End Function
 
-Public Sub Airline_SelectFlight1(): SelectFlightInternal "Sampaguita Air", "SA 101", "06:30", "08:00", 3450#, 350#: End Sub
-Public Sub Airline_SelectFlight2(): SelectFlightInternal "Island Wings", "IW 205", "10:15", "11:50", 2980#, 320#: End Sub
-Public Sub Airline_SelectFlight3(): SelectFlightInternal "Pearl Pacific", "PP 330", "15:40", "17:10", 3890#, 380#: End Sub
+Public Sub Airline_SelectFlight1()
+    EnsureDefaultFlightContext
+    If Len(mCardAirline(1)) = 0 Then ResetDefaultCards
+    SelectFlightInternal mCardAirline(1), mCardFlightNo(1), mCardDepTime(1), mCardArrTime(1), mCardBaseFare(1), mCardTaxFee(1)
+End Sub
+
+Public Sub Airline_SelectFlight2()
+    EnsureDefaultFlightContext
+    If Len(mCardAirline(2)) = 0 Then ResetDefaultCards
+    SelectFlightInternal mCardAirline(2), mCardFlightNo(2), mCardDepTime(2), mCardArrTime(2), mCardBaseFare(2), mCardTaxFee(2)
+End Sub
+
+Public Sub Airline_SelectFlight3()
+    EnsureDefaultFlightContext
+    If Len(mCardAirline(3)) = 0 Then ResetDefaultCards
+    SelectFlightInternal mCardAirline(3), mCardFlightNo(3), mCardDepTime(3), mCardArrTime(3), mCardBaseFare(3), mCardTaxFee(3)
+End Sub
 
 Private Sub SelectFlightInternal(ByVal airlineName As String, ByVal fltNo As String, _
                                  ByVal depT As String, ByVal arrT As String, _
                                  ByVal unitBase As Double, ByVal unitTax As Double)
     Dim mult As Double
+    If Not modRoles.RequireLoginForBooking("Airline Flight Booking") Then Exit Sub
     EnsureDefaultFlightContext
     mult = CabinMultiplier(mCabinClass)
 
@@ -178,8 +268,8 @@ Public Sub RefreshFlightDetailsSlide()
 
     modUtilities.SetShapeTextSafe sl, "TextBox 53", mSelAirline & " | " & mSelFlightNo
     modUtilities.SetShapeTextSafe sl, "TextBox 137", mSelAirline & " | " & mSelFlightNo
-    modUtilities.SetShapeTextSafe sl, "TextBox 55", mOrigin & " -> " & mDestination
-    modUtilities.SetShapeTextSafe sl, "TextBox 141", mOrigin & " -> " & mDestination
+    modUtilities.SetShapeTextSafe sl, "TextBox 55", modUtilities.FormatShortPlaceLabel(mOrigin) & " -> " & modUtilities.FormatShortPlaceLabel(mDestination)
+    modUtilities.SetShapeTextSafe sl, "TextBox 141", modUtilities.FormatShortPlaceLabel(mOrigin) & " -> " & modUtilities.FormatShortPlaceLabel(mDestination)
     modUtilities.SetShapeTextSafe sl, "TextBox 57", mDepDate
     modUtilities.SetShapeTextSafe sl, "TextBox 145", mDepDate
     modUtilities.SetShapeTextSafe sl, "TextBox 59", CStr(mPaxCount) & " Adult(s) | " & mCabinClass
@@ -187,6 +277,7 @@ Public Sub RefreshFlightDetailsSlide()
 End Sub
 
 Public Sub Airline_EditPassengerDetails()
+    If Not modRoles.RequireLoginForBooking("Airline Flight Booking") Then Exit Sub
     EnsureDefaultFlightContext
     frmTravelInput.ConfigurePassengerDetails "Airline Passenger Details", mFirstName, mLastName, mDob, mGender, mEmail, mMobile
     frmTravelInput.Show vbModal
@@ -203,6 +294,7 @@ End Sub
 
 Public Sub Airline_ContinueToReview()
     Dim sl As Slide
+    If Not modRoles.RequireLoginForBooking("Airline Flight Booking") Then Exit Sub
     EnsureDefaultFlightContext
 
     If Not modValidation.IsRequiredFilled(mFirstName) Or Not modValidation.IsRequiredFilled(mLastName) Or _
@@ -214,8 +306,8 @@ Public Sub Airline_ContinueToReview()
     Set sl = modNavigation.GetSlideByTag(TAG_FLIGHT_REVIEW)
     If Not sl Is Nothing Then
         modUtilities.SetShapeTextSafe sl, "TextBox 47", mSelAirline & " | Flight " & mSelFlightNo & " (" & mCabinClass & ")"
-        modUtilities.SetShapeTextSafe sl, "TextBox 49", mSelDepTime & "  |  " & mOrigin
-        modUtilities.SetShapeTextSafe sl, "TextBox 51", mSelArrTime & "  |  " & mDestination
+        modUtilities.SetShapeTextSafe sl, "TextBox 49", mSelDepTime & "  |  " & modUtilities.FormatShortPlaceLabel(mOrigin)
+        modUtilities.SetShapeTextSafe sl, "TextBox 51", mSelArrTime & "  |  " & modUtilities.FormatShortPlaceLabel(mDestination)
         modUtilities.SetShapeTextSafe sl, "TextBox 54", mDepDate
         modUtilities.SetShapeTextSafe sl, "TextBox 56", Trim$(mFirstName & " " & mLastName) & " | " & CStr(mPaxCount) & " Passenger(s)"
         modUtilities.SetShapeTextSafe sl, "TextBox 58", mEmail & " | " & mMobile
@@ -232,6 +324,7 @@ Public Sub Airline_ProceedToPayment()
     Dim slPay As Slide
     Dim fullName As String
 
+    If Not modRoles.RequireLoginForBooking("Airline Flight Booking") Then Exit Sub
     EnsureDefaultFlightContext
     fullName = Trim$(mFirstName & " " & mLastName)
 
@@ -261,6 +354,8 @@ Public Sub Airline_SubmitPayment()
     Dim errMsg As String
     Dim slDone As Slide
     Dim slPay As Slide
+
+    If Not modRoles.RequireLoginForBooking("Airline Payment") Then Exit Sub
 
     If Len(mSavedResRef) = 0 Then
         Airline_ProceedToPayment

@@ -33,6 +33,7 @@ Public Sub EnsurePackageCatalogLoaded()
 End Sub
 
 Public Sub SelectPackageAndOpenBooking(ByVal pkgIndex As Long)
+    If Not modRoles.RequireLoginForBooking("Tour Package Booking") Then Exit Sub
     EnsurePackageCatalogLoaded
     If pkgIndex < 1 Or pkgIndex > 12 Then pkgIndex = 1
     mSelectedPackageIndex = pkgIndex
@@ -116,6 +117,7 @@ Public Sub ContinueTourBookingFromSlide27()
     Dim draft As Object
 
     On Error GoTo ErrHandler
+    If Not modRoles.RequireLoginForBooking("Tour Package Booking") Then Exit Sub
     EnsurePackageCatalogLoaded
     Set sl = modNavigation.GetSlideByTag(TAG_PKG_BOOKING)
     If sl Is Nothing Then Exit Sub
@@ -145,7 +147,7 @@ Public Sub ContinueTourBookingFromSlide27()
         modUtilities.SetShapeTextSafe sl, "fldPkgPhone", cPhone
         modUtilities.SetShapeTextSafe sl, "fldPkgEmail", cEmail
         modUtilities.SetShapeTextSafe sl, "fldPkgPax", paxRaw & IIf(Val(paxRaw) = 1, " Traveler", " Travelers")
-        modUtilities.SetShapeTextSafe sl, "fldPkgReq", IIf(Len(reqText) > 0, reqText, "Special requests (optional)")
+        modUtilities.SetShapeTextSafe sl, "fldPkgReq", IIf(Len(reqText) > 0, reqText, "Special requests")
         PrepareSlide27Controls
     Else
         cName = c1.Text
@@ -162,7 +164,7 @@ Public Sub ContinueTourBookingFromSlide27()
     If Not modValidation.IsValidContactNumber(cPhone) Then MsgBox "Valid contact number is required.", vbExclamation, APP_NAME: Exit Sub
     If Not modValidation.IsValidEmail(cEmail) Then MsgBox "Valid email address is required.", vbExclamation, APP_NAME: Exit Sub
     If Not modValidation.IsValidPositiveInt(paxRaw, 1, 50, paxCnt) Then MsgBox "Number of travelers must be between 1 and 50.", vbExclamation, APP_NAME: Exit Sub
-    If Not modValidation.IsValidDateInput(dtRaw, True, parsedDt) Then MsgBox "Please enter a valid future travel date (YYYY-MM-DD).", vbExclamation, APP_NAME: Exit Sub
+    If Not modValidation.IsValidDateInput(dtRaw, True, parsedDt) Then MsgBox "Select a valid travel date today or in the future.", vbExclamation, APP_NAME: Exit Sub
 
     baseAmt = mPkgPrices(pkgIdx) * paxCnt
     taxAmt = Round(baseAmt * 0.05, 2)

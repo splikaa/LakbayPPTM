@@ -194,9 +194,21 @@ Public Function RunFullAcceptanceTestSuite() As String
     AssertStep report, passed, failed, "VAL-03 Reject Past Travel Date & Zero Guests", _
         Not modReservations.CreateReservationRecord("Test", "t@e.com", "09171234567", CAT_TOUR, "Boracay", "", "2020-01-01", "", 0, 1000#, 50#, 0#, "", dummyRef, errMsg), "Rejected cleanly"
 
+    ' SEC-03 & SEC-04: Logged-out users cannot create bookings or submit payments
+    modAuthentication.LogoutUser False
+    errMsg = ""
+    AssertStep report, passed, failed, "SEC-03 Logged-Out User Blocked from Creating Reservation in VBA", _
+        (Not modReservations.CreateReservationRecord("Visitor", "v@example.com", "09171234567", CAT_AIRLINE, "Sampaguita Air SA 101", "MNL -> CEB", Format$(Date + 15, "yyyy-mm-dd"), "", 1, 3450#, 350#, 0#, "", dummyRef, errMsg)) And _
+        (InStr(1, errMsg, "log in", vbTextCompare) > 0), errMsg
+
+    errMsg = ""
+    AssertStep report, passed, failed, "SEC-04 Logged-Out User Blocked from Payment & Booking UI Gate", _
+        (Not modPayments.SubmitDemoPayment(tourResRef, PAY_METHOD_GCASH, "Visitor", "GCASH-ANON-01", "", dummyRef, errMsg)) And _
+        (Not modRoles.RequireLoginForBooking("Airline Flight Booking", False)), errMsg
+
     ' 7. UI & USERFORM LOAD + DASHBOARD KPI REFRESH + ACTIVEX INTEGRITY TESTS
-    AssertStep report, passed, failed, "UI-01 All 6 Lakbay-Styled UserForms Load & Unload Cleanly", _
-        TestAllUserFormsLoad(), "frmTravelInput, frmMyAccount, frmInquiryManager, frmReservationManager, frmUserManager, frmAdminCenter"
+    AssertStep report, passed, failed, "UI-01 All 7 Lakbay-Styled UserForms Load & Unload Cleanly", _
+        TestAllUserFormsLoad(), "frmTravelInput, frmDatePicker, frmMyAccount, frmInquiryManager, frmReservationManager, frmUserManager, frmAdminCenter"
 
     modAuthentication.AuthenticateUser "admin", "Admin@123", errMsg
     modDashboard.RefreshAdminDashboardSlide
@@ -220,7 +232,7 @@ Public Function RunFullAcceptanceTestSuite() As String
     Dim axLive As Boolean
     axLive = Not (modUtilities.GetActiveXControl(ActivePresentation.Slides(31), "login") Is Nothing)
     AssertStep report, passed, failed, "UI-03 All 28 Original ActiveX Shapes Preserved (Dual-Mode Fallback Active)", _
-        (axCount = 28), "ActiveXShapes=" & CStr(axCount) & ", HostActiveXEnabled=" & CStr(axLive)
+        (axCount = 28), "ActiveXShapes=" & CStr(axCount) & ", VisibleActiveXActive=" & CStr(axLive)
 
     ' UI-04 Verify dynamic session-aware navbar sync across Home (S5) and Destinations (S9)
     Dim slHome As Slide, slDest As Slide
@@ -268,6 +280,80 @@ Public Function RunFullAcceptanceTestSuite() As String
     AssertStep report, passed, failed, "UI-05 UserForm Move & Resize Lock Active on Live HWND", _
         lockOk, "SC_MOVE & SC_SIZE stripped=" & CStr(lockOk)
 
+    ' UI-06 Calendar Date Picker blocks past dates and allows today/future
+    Dim pastBlockedOk As Boolean, todayAllowedOk As Boolean
+    frmDatePicker.ConfigureDatePicker "Departure Date", Format$(Date, "yyyy-mm-dd"), Date, 0, False
+    frmDatePicker.Show vbModeless
+    DoEvents
+    If Day(Date) > 1 Then
+        pastBlockedOk = Not frmDatePicker.IsDateClickableInCurrentView(Date - 1)
+    Else
+        pastBlockedOk = Not frmDatePicker.Controls("cmdPrevMonth").Enabled
+    End If
+    todayAllowedOk = frmDatePicker.IsDateClickableInCurrentView(Date)
+    Unload frmDatePicker
+    AssertStep report, passed, failed, "UI-06 Calendar Date Picker Blocks Past Dates & Allows Today/Future", _
+        (pastBlockedOk And todayAllowedOk), "PastBlocked=" & CStr(pastBlockedOk) & ", TodayAllowed=" & CStr(todayAllowedOk)
+
+    ' UI-07 Searchable Airport, Port, and Hotel sorting puts query matches first
+    Dim fAir As Variant, fOzc As Variant, fSug As Variant, fPort As Variant, fDvo As Variant, fCeb As Variant, fHtl As Variant
+    Dim airOk As Boolean, portOk As Boolean, shortOk As Boolean, htlOk As Boolean
+    Dim locItm As Variant
+    fAir = modUtilities.FilterAndSortChoices(modUtilities.GetAirlineAirportList(), "manila")
+    fOzc = modUtilities.FilterAndSortChoices(modUtilities.GetAirlineAirportList(), "ozamiz")
+    fSug = modUtilities.FilterAndSortChoices(modUtilities.GetAirlineAirportList(), "surigao")
+    fPort = modUtilities.FilterAndSortChoices(modUtilities.GetMaritimePortList(), "caticlan")
+    fDvo = modUtilities.FilterAndSortChoices(modUtilities.GetMaritimePortList(), "davao")
+    fCeb = modUtilities.FilterAndSortChoices(modUtilities.GetMaritimePortList(), "cebu")
+    fHtl = modUtilities.FilterAndSortChoices(modUtilities.GetHotelDestinationList(), "boracay")
+    airOk = (Not IsEmpty(fAir)) And (StrComp(CStr(fAir(LBound(fAir))), "Manila - Ninoy Aquino International Airport (MNL)", vbTextCompare) = 0) And _
+            (Not IsEmpty(fOzc)) And (StrComp(CStr(fOzc(LBound(fOzc))), "Ozamiz - Labo Airport (OZC)", vbTextCompare) = 0) And _
+            (Not IsEmpty(fSug)) And (StrComp(CStr(fSug(LBound(fSug))), "Surigao - Surigao Airport (SUG)", vbTextCompare) = 0)
+    portOk = (Not IsEmpty(fPort)) And (StrComp(CStr(fPort(LBound(fPort))), "Caticlan - Caticlan Jetty Port (Boracay)", vbTextCompare) = 0) And _
+             (Not IsEmpty(fDvo)) And (StrComp(CStr(fDvo(LBound(fDvo))), "Davao - Sasa Port", vbTextCompare) = 0) And _
+             (Not IsEmpty(fCeb)) And (StrComp(CStr(fCeb(LBound(fCeb))), "Cebu - Pier 1", vbTextCompare) = 0)
+    shortOk = True
+    For Each locItm In modUtilities.GetAirlineAirportList()
+        If InStr(1, modUtilities.FormatShortPlaceLabel(CStr(locItm), 28), "...", vbBinaryCompare) > 0 Then
+            shortOk = False
+        End If
+    Next locItm
+    For Each locItm In modUtilities.GetMaritimePortList()
+        If InStr(1, modUtilities.FormatShortPlaceLabel(CStr(locItm), 28), "...", vbBinaryCompare) > 0 Then
+            shortOk = False
+        End If
+    Next locItm
+    htlOk = (Not IsEmpty(fHtl)) And (StrComp(CStr(fHtl(LBound(fHtl))), "Boracay, Aklan", vbTextCompare) = 0)
+    AssertStep report, passed, failed, "UI-07 Searchable Location Filter & Alphabetical Sorting", _
+        (airOk And portOk And shortOk And htlOk), "Air=" & CStr(airOk) & ", Port=" & CStr(portOk) & ", ShortNoEllipsis=" & CStr(shortOk) & ", Hotel=" & CStr(htlOk)
+
+    ' UI-08 Slides 1 to 3 allow click-to-slide while Slides 4 to 61 stay Kiosk-locked
+    Dim introOk As Boolean, appLockedOk As Boolean, slIdx As Long
+    introOk = True
+    For slIdx = 1 To 3
+        If ActivePresentation.Slides(slIdx).SlideShowTransition.AdvanceOnClick <> msoTrue Then introOk = False
+        If modUtilities.FindShapeByName(ActivePresentation.Slides(slIdx), "lvIntroSlideClick") Is Nothing Then introOk = False
+    Next slIdx
+    appLockedOk = (ActivePresentation.SlideShowSettings.ShowType = ppShowTypeKiosk)
+    For slIdx = 4 To ActivePresentation.Slides.Count
+        If ActivePresentation.Slides(slIdx).SlideShowTransition.AdvanceOnClick <> msoFalse Then
+            appLockedOk = False
+            Exit For
+        End If
+    Next slIdx
+    AssertStep report, passed, failed, "UI-08 Slides 1-3 Click-to-Slide Active & Slides 4-61 Kiosk-Locked", _
+        (introOk And appLockedOk), "IntroSlides=" & CStr(introOk) & ", AppKioskLocked=" & CStr(appLockedOk)
+
+    ' UI-09 Hidden ActiveX Controls Return Nothing (Modal Forms Open Reliably)
+    Dim hiddenAxNothingOk As Boolean
+    hiddenAxNothingOk = (modUtilities.GetActiveXControl(ActivePresentation.Slides(35), "TextBox1") Is Nothing) And _
+                        (modUtilities.GetActiveXControl(ActivePresentation.Slides(31), "login") Is Nothing) And _
+                        (modUtilities.GetActiveXControl(ActivePresentation.Slides(27), "TextBox1") Is Nothing) And _
+                        (modUtilities.GetActiveXControl(ActivePresentation.Slides(28), "fullname") Is Nothing) And _
+                        (modUtilities.GetActiveXControl(ActivePresentation.Slides(38), "TextBox1") Is Nothing)
+    AssertStep report, passed, failed, "UI-09 Hidden ActiveX Controls Return Nothing (Modal Forms Open Reliably)", _
+        hiddenAxNothingOk, "HiddenControlsReturnNothing=" & CStr(hiddenAxNothingOk)
+
     modRoles.SuppressPermissionDialogs = False
 
     report = report & vbCrLf & String$(64, "=") & vbCrLf & _
@@ -287,6 +373,7 @@ End Function
 Private Function TestAllUserFormsLoad() As Boolean
     On Error GoTo ErrF
     Load frmTravelInput: Unload frmTravelInput
+    Load frmDatePicker: Unload frmDatePicker
     Load frmMyAccount: Unload frmMyAccount
     Load frmInquiryManager: Unload frmInquiryManager
     Load frmReservationManager: Unload frmReservationManager
@@ -331,4 +418,125 @@ Private Sub AssertStep(ByRef report As String, ByRef passed As Long, ByRef faile
         failed = failed + 1
         report = report & "[FAIL] " & testName & IIf(Len(detail) > 0, " (" & modUtilities.SingleLineText(detail) & ")", "") & vbCrLf
     End If
+End Sub
+
+Public Sub QA_ClosePreviews()
+    On Error Resume Next
+    Unload frmDatePicker
+    Unload frmTravelInput
+    Unload frmReservationManager
+    Unload frmInquiryManager
+    Unload frmMyAccount
+    Unload frmUserManager
+    Unload frmAdminCenter
+    modAuthentication.LogoutUser False
+    On Error GoTo 0
+End Sub
+
+Public Sub QA_ShowPreview_Flight()
+    QA_ClosePreviews
+    modMain.InitializeApp
+    frmTravelInput.ConfigureFlightSearch "Manila - Ninoy Aquino International Airport (MNL)", "Davao - Francisco Bangoy International Airport (DVO)", Format$(Date + 14, "yyyy-mm-dd"), Format$(Date + 18, "yyyy-mm-dd"), "Round trip", "1", "Economy", "Any airline"
+    frmTravelInput.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_DatePicker()
+    QA_ClosePreviews
+    modMain.InitializeApp
+    frmDatePicker.ConfigureDatePicker "Departure Date", Format$(Date + 5, "yyyy-mm-dd"), Date, 0, False
+    frmDatePicker.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_Vessel()
+    QA_ClosePreviews
+    modMain.InitializeApp
+    frmTravelInput.ConfigureVesselSearch "Cebu - Pier 1", "Tagbilaran / Panglao - Port of Tagbilaran", Format$(Date + 14, "yyyy-mm-dd"), "", "1", "Tourist Class", "One way", "Any operator"
+    frmTravelInput.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_GuestInquiry()
+    QA_ClosePreviews
+    modMain.InitializeApp
+    frmTravelInput.ConfigureGuestInquiryMode INQ_CAT_GENERAL, "Juan Dela Cruz", "juan.dela@example.com", "09171234567"
+    frmTravelInput.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_Hotel()
+    QA_ClosePreviews
+    modMain.InitializeApp
+    frmTravelInput.ConfigureHotelSearch "Boracay, Aklan", Format$(Date + 14, "yyyy-mm-dd"), Format$(Date + 17, "yyyy-mm-dd"), "2", "1", "Deluxe Room"
+    frmTravelInput.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_Tour()
+    Dim pkgs As Variant
+    QA_ClosePreviews
+    modMain.InitializeApp
+    pkgs = Array("Boracay Sunset Escape (PHP 18,500/pax)", "El Nido Island Hopper (PHP 24,900/pax)", "Bohol Heritage & Hills (PHP 12,800/pax)")
+    frmTravelInput.ConfigureTourBookingMode "Juan Dela Cruz", "09171234567", "juan.dela@example.com", "2", Format$(Date + 14, "yyyy-mm-dd"), pkgs, "Boracay Sunset Escape (PHP 18,500/pax)", "Window seat"
+    frmTravelInput.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_Reservations()
+    Dim errMsg As String
+    QA_ClosePreviews
+    modMain.InitializeApp
+    modAuthentication.AuthenticateUser "frontdesk", "Staff@123", errMsg
+    frmReservationManager.SetInitialMode "RESERVATIONS"
+    frmReservationManager.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_Payments()
+    Dim errMsg As String
+    QA_ClosePreviews
+    modMain.InitializeApp
+    modAuthentication.AuthenticateUser "frontdesk", "Staff@123", errMsg
+    frmReservationManager.SetInitialMode "PAYMENTS"
+    frmReservationManager.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_Inquiries()
+    Dim errMsg As String
+    QA_ClosePreviews
+    modMain.InitializeApp
+    modAuthentication.AuthenticateUser "admin", "Admin@123", errMsg
+    frmInquiryManager.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_MyAccount()
+    Dim errMsg As String
+    QA_ClosePreviews
+    modMain.InitializeApp
+    modAuthentication.AuthenticateUser "juan.dela", "Guest@123", errMsg
+    frmMyAccount.OpenInitialTab 1
+    frmMyAccount.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_Users()
+    Dim errMsg As String
+    QA_ClosePreviews
+    modMain.InitializeApp
+    modAuthentication.AuthenticateUser "admin", "Admin@123", errMsg
+    frmUserManager.Show vbModeless
+    DoEvents
+End Sub
+
+Public Sub QA_ShowPreview_Admin()
+    Dim errMsg As String
+    QA_ClosePreviews
+    modMain.InitializeApp
+    modAuthentication.AuthenticateUser "admin", "Admin@123", errMsg
+    frmAdminCenter.SetInitialSection "REPORTS"
+    frmAdminCenter.Show vbModeless
+    DoEvents
 End Sub

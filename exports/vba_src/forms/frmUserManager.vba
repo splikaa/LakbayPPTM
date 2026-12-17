@@ -9,6 +9,7 @@ Private mUsers As Collection
 Private mSelectedUserId As String
 Private mIsCreateMode As Boolean
 Private mInitializing As Boolean
+Private mFocusProxies As Collection
 
 Private Sub UserForm_Initialize()
     mInitializing = True
@@ -36,6 +37,7 @@ Private Sub UserForm_Initialize()
     cboRole.AddItem ROLE_MANAGER
     cboRole.AddItem ROLE_ADMIN
     cboRole.ListIndex = 0
+    modUtilities.AttachInputBoxFocusHandlers Me, mFocusProxies
     mInitializing = False
 End Sub
 
@@ -56,7 +58,7 @@ Private Sub ReloadUsers()
     Set mUsers = modUsers.ListUsersForAdmin(cboRoleFilter.Text, txtSearch.Text)
     lstUsers.Clear
     lstUsers.ColumnCount = 6
-    lstUsers.ColumnWidths = "75;130;85;140;82;55"
+    lstUsers.ColumnWidths = "78;154;96;196;94;96"
 
     keepIdx = -1
     For Each u In mUsers
@@ -70,7 +72,7 @@ Private Sub ReloadUsers()
         If StrComp(modUtilities.SafeDictStr(u, "userId"), mSelectedUserId, vbTextCompare) = 0 Then keepIdx = rowIdx
     Next u
 
-    lblCount.Caption = "Total matching accounts: " & CStr(mUsers.Count)
+    lblCount.Caption = CStr(mUsers.Count) & IIf(mUsers.Count = 1, " account", " accounts")
     If lstUsers.ListCount > 0 Then
         If keepIdx >= 0 Then lstUsers.ListIndex = keepIdx Else lstUsers.ListIndex = 0
         LoadSelectedUser lstUsers.ListIndex

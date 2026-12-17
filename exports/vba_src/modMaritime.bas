@@ -35,22 +35,36 @@ Private mSavedResRef As String
 Private mLastPayMethod As String
 Private mLastPayRef As String
 
+Private mCardVessel(1 To 3) As String
+Private mCardClass(1 To 3) As String
+Private mCardDepTime(1 To 3) As String
+Private mCardArrTime(1 To 3) As String
+Private mCardBaseFare(1 To 3) As Double
+Private mCardTaxFee(1 To 3) As Double
+
 Public Sub EnsureDefaultVesselContext()
     If Len(mDepPort) > 0 Then Exit Sub
-    mDepPort = "Cebu Port"
-    mArrPort = "Tagbilaran Port"
+    mDepPort = "Cebu - Pier 1"
+    mArrPort = "Tagbilaran / Panglao - Port of Tagbilaran"
     mDepDate = Format$(Date + 14, "yyyy-mm-dd")
     mRetDate = Format$(Date + 16, "yyyy-mm-dd")
     mPaxCount = 1
     mAccommodation = "Tourist Class"
     mTripType = "One way"
     mOperator = "Any operator"
-    mSelVessel = "MV Sample Voyager"
-    mSelClass = "Tourist Class"
-    mSelDepTime = "06:00"
-    mSelArrTime = "08:00"
-    mSelBaseFare = 650#
-    mSelTaxFee = 50#
+    ResetDefaultVesselCards
+    mSelVessel = mCardVessel(1)
+    mSelClass = mCardClass(1)
+    mSelDepTime = mCardDepTime(1)
+    mSelArrTime = mCardArrTime(1)
+    mSelBaseFare = mCardBaseFare(1)
+    mSelTaxFee = mCardTaxFee(1)
+End Sub
+
+Private Sub ResetDefaultVesselCards()
+    mCardVessel(1) = "MV Sample Voyager": mCardClass(1) = "Deck / Tourist Class": mCardDepTime(1) = "06:00": mCardArrTime(1) = "08:00": mCardBaseFare(1) = 650#: mCardTaxFee(1) = 50#
+    mCardVessel(2) = "MV Dagat Demo":     mCardClass(2) = "Tourist Class":        mCardDepTime(2) = "09:30": mCardArrTime(2) = "11:40": mCardBaseFare(2) = 720#: mCardTaxFee(2) = 50#
+    mCardVessel(3) = "MV Pearl Sample":   mCardClass(3) = "Business Class":       mCardDepTime(3) = "14:00": mCardArrTime(3) = "16:00": mCardBaseFare(3) = 890#: mCardTaxFee(3) = 60#
 End Sub
 
 Public Sub RefreshVesselSearchSlide()
@@ -59,10 +73,10 @@ Public Sub RefreshVesselSearchSlide()
     Set sl = modNavigation.GetSlideByTag(TAG_VESSEL_SEARCH)
     If sl Is Nothing Then Exit Sub
 
-    modUtilities.SetShapeTextSafe sl, "TextBox 68", mDepPort
-    modUtilities.SetShapeTextSafe sl, "TextBox 74", mArrPort
+    modUtilities.SetShapeTextSafe sl, "TextBox 68", modUtilities.FormatShortPlaceLabel(mDepPort)
+    modUtilities.SetShapeTextSafe sl, "TextBox 74", modUtilities.FormatShortPlaceLabel(mArrPort)
     modUtilities.SetShapeTextSafe sl, "TextBox 80", mDepDate
-    modUtilities.SetShapeTextSafe sl, "TextBox 86", mRetDate
+    modUtilities.SetShapeTextSafe sl, "TextBox 86", IIf(Len(mRetDate) > 0, mRetDate, "One way")
     modUtilities.SetShapeTextSafe sl, "TextBox 92", CStr(mPaxCount) & IIf(mPaxCount = 1, " Adult", " Adults")
     modUtilities.SetShapeTextSafe sl, "TextBox 98", mAccommodation
     modUtilities.SetShapeTextSafe sl, "TextBox 104", mTripType
@@ -92,23 +106,89 @@ End Sub
 
 Public Sub Maritime_SearchVessels()
     Dim sl As Slide
+    Dim depCity As String, arrCity As String
     EnsureDefaultVesselContext
+    ResetDefaultVesselCards
+
+    If Len(mOperator) > 0 And StrComp(mOperator, "Any operator", vbTextCompare) <> 0 Then
+        Select Case LCase$(Trim$(mOperator))
+            Case "2go travel"
+                mCardVessel(1) = "2GO Travel - St. Michael": mCardClass(1) = mAccommodation: mCardDepTime(1) = "06:00": mCardArrTime(1) = "08:30": mCardBaseFare(1) = 950#: mCardTaxFee(1) = 75#
+            Case "oceanjet"
+                mCardVessel(1) = "OceanJet Fastcraft": mCardClass(1) = mAccommodation: mCardDepTime(1) = "07:30": mCardArrTime(1) = "09:30": mCardBaseFare(1) = 800#: mCardTaxFee(1) = 60#
+            Case "supercat"
+                mCardVessel(1) = "SuperCat Fast Ferry": mCardClass(1) = mAccommodation: mCardDepTime(1) = "08:15": mCardArrTime(1) = "10:15": mCardBaseFare(1) = 820#: mCardTaxFee(1) = 60#
+            Case "cokaliong shipping"
+                mCardVessel(1) = "Cokaliong Shipping": mCardClass(1) = mAccommodation: mCardDepTime(1) = "19:00": mCardArrTime(1) = "05:00": mCardBaseFare(1) = 780#: mCardTaxFee(1) = 60#
+            Case "trans-asia shipping"
+                mCardVessel(1) = "Trans-Asia Shipping": mCardClass(1) = mAccommodation: mCardDepTime(1) = "20:00": mCardArrTime(1) = "06:00": mCardBaseFare(1) = 840#: mCardTaxFee(1) = 65#
+            Case "lite ferries"
+                mCardVessel(1) = "Lite Ferries": mCardClass(1) = mAccommodation: mCardDepTime(1) = "12:00": mCardArrTime(1) = "16:00": mCardBaseFare(1) = 680#: mCardTaxFee(1) = 50#
+            Case "starlite ferries"
+                mCardVessel(1) = "Starlite Ferries": mCardClass(1) = mAccommodation: mCardDepTime(1) = "10:00": mCardArrTime(1) = "12:30": mCardBaseFare(1) = 710#: mCardTaxFee(1) = 55#
+            Case "montenegro lines"
+                mCardVessel(1) = "Montenegro Lines": mCardClass(1) = mAccommodation: mCardDepTime(1) = "11:00": mCardArrTime(1) = "13:30": mCardBaseFare(1) = 640#: mCardTaxFee(1) = 50#
+        End Select
+    End If
+
+    depCity = modUtilities.ExtractCityName(mDepPort)
+    arrCity = modUtilities.ExtractCityName(mArrPort)
+
     Set sl = modNavigation.GetSlideByTag(TAG_VESSEL_RESULTS)
     If Not sl Is Nothing Then
         modUtilities.SetShapeTextSafe sl, "TextBox 82", _
-            mDepPort & " -> " & mArrPort & "  |  " & mDepDate & "  |  " & CStr(mPaxCount) & " passenger(s)  |  " & mAccommodation
+            modUtilities.FormatShortPlaceLabel(mDepPort) & " to " & modUtilities.FormatShortPlaceLabel(mArrPort) & "  |  " & mDepDate & "  |  " & CStr(mPaxCount) & IIf(mPaxCount = 1, " passenger", " passengers") & "  |  " & mAccommodation
+
+        modUtilities.SetShapeTextSafe sl, "TextBox 96", mCardVessel(1)
+        modUtilities.SetShapeTextSafe sl, "TextBox 97", mCardClass(1)
+        modUtilities.SetShapeTextSafe sl, "TextBox 98", mCardDepTime(1)
+        modUtilities.SetShapeTextSafe sl, "TextBox 99", depCity
+        modUtilities.SetShapeTextSafe sl, "TextBox 102", mCardArrTime(1)
+        modUtilities.SetShapeTextSafe sl, "TextBox 103", arrCity
+        modUtilities.SetShapeTextSafe sl, "TextBox 104", modUtilities.FormatPhpWhole(mCardBaseFare(1))
+
+        modUtilities.SetShapeTextSafe sl, "TextBox 108", mCardVessel(2)
+        modUtilities.SetShapeTextSafe sl, "TextBox 109", mCardClass(2)
+        modUtilities.SetShapeTextSafe sl, "TextBox 110", mCardDepTime(2)
+        modUtilities.SetShapeTextSafe sl, "TextBox 111", depCity
+        modUtilities.SetShapeTextSafe sl, "TextBox 114", mCardArrTime(2)
+        modUtilities.SetShapeTextSafe sl, "TextBox 115", arrCity
+        modUtilities.SetShapeTextSafe sl, "TextBox 116", modUtilities.FormatPhpWhole(mCardBaseFare(2))
+
+        modUtilities.SetShapeTextSafe sl, "TextBox 120", mCardVessel(3)
+        modUtilities.SetShapeTextSafe sl, "TextBox 121", mCardClass(3)
+        modUtilities.SetShapeTextSafe sl, "TextBox 122", mCardDepTime(3)
+        modUtilities.SetShapeTextSafe sl, "TextBox 123", depCity
+        modUtilities.SetShapeTextSafe sl, "TextBox 126", mCardArrTime(3)
+        modUtilities.SetShapeTextSafe sl, "TextBox 127", arrCity
+        modUtilities.SetShapeTextSafe sl, "TextBox 128", modUtilities.FormatPhpWhole(mCardBaseFare(3))
     End If
     modAuditLogs.WriteAuditLog "VESSEL_INQUIRY", "MARITIME", mDepPort & "->" & mArrPort, "", mAccommodation, "Date: " & mDepDate
     modNavigation.GoToPage TAG_VESSEL_RESULTS
 End Sub
 
-Public Sub Maritime_SelectVessel1(): SelectVesselInternal "MV Sample Voyager", "Deck / Tourist Class", "06:00", "08:00", 650#, 50#: End Sub
-Public Sub Maritime_SelectVessel2(): SelectVesselInternal "MV Dagat Demo", "Tourist Class", "09:30", "11:40", 720#, 50#: End Sub
-Public Sub Maritime_SelectVessel3(): SelectVesselInternal "MV Pearl Sample", "Business Class", "14:00", "16:00", 890#, 60#: End Sub
+Public Sub Maritime_SelectVessel1()
+    EnsureDefaultVesselContext
+    If Len(mCardVessel(1)) = 0 Then ResetDefaultVesselCards
+    SelectVesselInternal mCardVessel(1), mCardClass(1), mCardDepTime(1), mCardArrTime(1), mCardBaseFare(1), mCardTaxFee(1)
+End Sub
+
+Public Sub Maritime_SelectVessel2()
+    EnsureDefaultVesselContext
+    If Len(mCardVessel(2)) = 0 Then ResetDefaultVesselCards
+    SelectVesselInternal mCardVessel(2), mCardClass(2), mCardDepTime(2), mCardArrTime(2), mCardBaseFare(2), mCardTaxFee(2)
+End Sub
+
+Public Sub Maritime_SelectVessel3()
+    EnsureDefaultVesselContext
+    If Len(mCardVessel(3)) = 0 Then ResetDefaultVesselCards
+    SelectVesselInternal mCardVessel(3), mCardClass(3), mCardDepTime(3), mCardArrTime(3), mCardBaseFare(3), mCardTaxFee(3)
+End Sub
 
 Private Sub SelectVesselInternal(ByVal vesselName As String, ByVal cabinCls As String, _
                                  ByVal depT As String, ByVal arrT As String, _
                                  ByVal unitBase As Double, ByVal unitTax As Double)
+    If Not modRoles.RequireLoginForBooking("Maritime Vessel Booking") Then Exit Sub
     EnsureDefaultVesselContext
     mSelVessel = vesselName
     mSelClass = cabinCls
@@ -144,12 +224,13 @@ Public Sub RefreshVesselDetailsSlide()
     modUtilities.SetShapeTextSafe sl, "TextBox 98", IIf(Len(mMobile) > 0, mMobile, "+63 9XX XXX XXXX")
 
     modUtilities.SetShapeTextSafe sl, "TextBox 106", mSelVessel & " | " & mSelClass
-    modUtilities.SetShapeTextSafe sl, "TextBox 110", mDepPort & " -> " & mArrPort
+    modUtilities.SetShapeTextSafe sl, "TextBox 110", modUtilities.FormatShortPlaceLabel(mDepPort, 28) & " -> " & modUtilities.FormatShortPlaceLabel(mArrPort, 28)
     modUtilities.SetShapeTextSafe sl, "TextBox 114", mDepDate
     modUtilities.SetShapeTextSafe sl, "TextBox 118", CStr(mPaxCount) & " Passenger(s)"
 End Sub
 
 Public Sub Maritime_EditPassengerDetails()
+    If Not modRoles.RequireLoginForBooking("Maritime Vessel Booking") Then Exit Sub
     EnsureDefaultVesselContext
     frmTravelInput.ConfigurePassengerDetails "Maritime Passenger Details", mFirstName, mLastName, mDob, mGender, mEmail, mMobile
     frmTravelInput.Show vbModal
@@ -166,6 +247,7 @@ End Sub
 
 Public Sub Maritime_ContinueToReview()
     Dim sl As Slide
+    If Not modRoles.RequireLoginForBooking("Maritime Vessel Booking") Then Exit Sub
     EnsureDefaultVesselContext
 
     If Not modValidation.IsRequiredFilled(mFirstName) Or Not modValidation.IsRequiredFilled(mLastName) Or _
@@ -177,8 +259,8 @@ Public Sub Maritime_ContinueToReview()
     Set sl = modNavigation.GetSlideByTag(TAG_VESSEL_REVIEW)
     If Not sl Is Nothing Then
         modUtilities.SetShapeTextSafe sl, "TextBox 47", mSelVessel & " | " & mSelClass
-        modUtilities.SetShapeTextSafe sl, "TextBox 49", mSelDepTime & "  |  " & mDepPort
-        modUtilities.SetShapeTextSafe sl, "TextBox 51", mSelArrTime & "  |  " & mArrPort
+        modUtilities.SetShapeTextSafe sl, "TextBox 49", mSelDepTime & "  |  " & modUtilities.FormatShortPlaceLabel(mDepPort)
+        modUtilities.SetShapeTextSafe sl, "TextBox 51", mSelArrTime & "  |  " & modUtilities.FormatShortPlaceLabel(mArrPort)
         modUtilities.SetShapeTextSafe sl, "TextBox 54", mDepDate
         modUtilities.SetShapeTextSafe sl, "TextBox 56", Trim$(mFirstName & " " & mLastName) & " | " & CStr(mPaxCount) & " Passenger(s)"
         modUtilities.SetShapeTextSafe sl, "TextBox 58", mEmail & " | " & mMobile
@@ -195,6 +277,7 @@ Public Sub Maritime_ProceedToPayment()
     Dim slPay As Slide
     Dim fullName As String
 
+    If Not modRoles.RequireLoginForBooking("Maritime Vessel Booking") Then Exit Sub
     EnsureDefaultVesselContext
     fullName = Trim$(mFirstName & " " & mLastName)
 
@@ -224,6 +307,8 @@ Public Sub Maritime_SubmitPayment()
     Dim errMsg As String
     Dim slDone As Slide
     Dim slPay As Slide
+
+    If Not modRoles.RequireLoginForBooking("Maritime Payment") Then Exit Sub
 
     If Len(mSavedResRef) = 0 Then
         Maritime_ProceedToPayment

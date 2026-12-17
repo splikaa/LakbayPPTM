@@ -1,5 +1,28 @@
 # Lakbay Voyage: Change Log
 
+## Version 2.1.2 (2026-12-17)
+
+### Fixed
+- **Guest Inquiry & All Hidden ActiveX Form Slides (`S27`, `S28`, `S31`, `S34`, `S35`, `S38`)**: Updated `modUtilities.GetActiveXControl` to ignore hidden (`Visible <> msoTrue`) OLE controls. Previously, hosts with ActiveX enabled returned the hidden ActiveX TextBoxes instead of `Nothing`, causing clicks on Guest Inquiry fields or `Submit Inquiry` (`S35`) to read empty hidden controls and immediately jump to `Incomplete Inquiry` (`S37`) without opening `frmTravelInput`. Also updated `modGuestInquiry` to reset guest placeholders cleanly when logged out and keep the Slide 35 category pill synchronized with the modal selection.
+- **Cebu Seaport Naming & Clean Maritime Route Labels (`S45` to `S48`)**: Renamed `"Cebu - Cebu Baseport (Pier 1 / Pier 4)"` to `"Cebu - Pier 1"` across `modUtilities.GetMaritimePortList`, `modMaritime.EnsureDefaultVesselContext`, and `modQATests.QA_ShowPreview_Vessel`. Upgraded `modUtilities.FormatShortPlaceLabel` to collapse city prefixes and parenthetical qualifiers cleanly for long non-IATA maritime port names (producing `"Cebu - Pier 1 -> Port of Tagbilaran"` on Slide 47 with zero ellipsis truncation across all 34 airports and 28 seaports).
+- **Acceptance Suite (`modQATests`)**: Updated `UI-07` to assert `"Cebu - Pier 1"` and zero `"..."` truncation across every airport/seaport at `maxLen = 28`, and added `UI-09` confirming hidden ActiveX controls return `Nothing` across Slides `27`, `28`, `31`, `35`, and `38`, verifying `43 PASSED | 0 FAILED`.
+
+## Version 2.1.1 (2026-12-17)
+
+### Added & Fixed
+- **Expanded Philippine & International Airports (34) and Philippine Seaports (28)**: Updated `modUtilities.GetAirlineAirportList` and `GetMaritimePortList` with full airport and seaport names (including `Bacolod`, `Butuan`, `Cagayan de Oro`, `Caticlan`, `Cebu`, `Clark`, `Coron`, `Cotabato`, `Davao`, `Dipolog`, `Dumaguete`, `El Nido`, `General Santos`, `Iloilo`, `Kalibo`, `Laoag`, `Legazpi / Daraga`, `Manila`, `Ozamiz`, `Pagadian`, `Puerto Princesa`, `Siargao`, `Surigao`, `Tacloban`, `Tagbilaran / Panglao`, `Zamboanga`, and international hubs), added `PAL Express`, `Sunlight Air`, `AirSWIFT`, `Cokaliong Shipping`, `Trans-Asia Shipping`, `Lite Ferries`, `Starlite Ferries`, and `Montenegro Lines`, widened `frmTravelInput` (`584pt`, `ListWidth = 370pt`), and wired dynamic Slide 46 vessel result updates in `modMaritime.bas`.
+- **Login-Required Gate on All Booking, Reservation & Payment Flows**: Added `modRoles.RequireLoginForBooking` and enforced authentication across `modTourPackages`, `modAirline`, `modMaritime`, `modHotels`, `modNavigation.Nav_Reserve`, `modReservations` (including `CreateReservationRecord`), and `modPayments` (including `SubmitDemoPayment`), keeping public browsing and Guest Inquiry accessible without login.
+- **Expanded Acceptance Suite (`modQATests`)**: Added `SEC-03` and `SEC-04` (logged-out booking and payment rejection) and updated `UI-07` for the new airport and seaport lists, verifying `42 PASSED | 0 FAILED`.
+
+## Version 2.1.0 (2026-12-17)
+
+### Fixed & Improved
+- **Slides 1 to 3 Click-to-Slide Intro Flow**: Enabled `AdvanceOnClick = True` and smooth transitions on Slides 1 to 3 with full-slide transparent click targets (`lvIntroSlideClick` advancing Slides 1 to 2 sequentially and Slide 3 directly to Slide 5 Home, while keeping original Google search links on top). Slides 4 to 61 remain Kiosk-locked (`ShowType = 3`, `AdvanceOnClick = False`).
+- **Searchable & Sorted Airline, Maritime, Hotel, and Package Selectors**: Upgraded Origin, Destination, Departure Port, Arrival Port, Hotel Destination, and Tour Package fields in `frmTravelInput` to live-filtered alphabetical ComboBoxes (`modUtilities.FilterAndSortChoices`), prioritizing prefix matches first. `modAirline` now updates Slide 40 airport IATA codes dynamically and prioritizes preferred airlines; `modHotels` sorts Slide 54 partner hotel cards by matching destination.
+- **Clickable Calendar Date Picker (`frmDatePicker`)**: Replaced typed date inputs with non-typeable clickable date displays and `Pick` buttons across Flight Search, Vessel Search, Hotel Search, Tour Booking, General Reservation, and Passenger Details. Past dates before today are disabled and unclickable for all booking and search dates (with valid Date of Birth range `1920-01-01` to today on Passenger Details), and Return / Check-out dates enforce valid ordering against Departure / Check-in dates.
+- **Vertical-Middle Text Alignment & Console Layout Polish**: Standardized all single-line TextBoxes and ComboBoxes across all 7 UserForms inside `24pt` gold-bordered containers with `clsInputBoxFocus` click-to-focus forwarding, added pixel-aligned ListBox column headers (`AddTableHeaderRow`), widened management consoles to eliminate column clipping, and removed repetitive labels, em dashes, and placeholder tips across slides and VBA forms.
+- **Expanded Acceptance Suite (`modQATests`)**: Added `UI-06` (calendar past-date blocking), `UI-07` (searchable location sorting), and `UI-08` (Slides 1 to 3 click-to-slide vs Slides 4 to 61 Kiosk lock), verifying `40 PASSED | 0 FAILED`.
+
 ## Version 2.0.6 (2026-12-17)
 
 ### Fixed

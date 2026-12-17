@@ -16,5 +16,23 @@
     "verifiedBy": "manager (MANAGER)",
     "verifiedAt": "2026-12-17 01:48:39",
     "verificationNotes": "Verified demo GCash ref."
+  },
+  {
+    "paymentRef": "LV-PAY-2026-0002",
+    "reservationRef": "LV-RES-2026-0005",
+    "guestUserId": "",
+    "customerName": "Yuri Garc",
+    "category": "Airline Bookings",
+    "serviceTitle": "Island Wings Flight IW 205",
+    "amountDue": 5535,
+    "paymentMethod": "GCash",
+    "accountName": "Yuri Garc",
+    "transactionRef": "REF-12171633",
+    "paymentNotes": "",
+    "paymentStatus": "PAID",
+    "submittedAt": "2026-12-17 16:33:42",
+    "verifiedBy": "admin (ADMIN)",
+    "verifiedAt": "2026-12-17 16:38:32",
+    "verificationNotes": "Verified"
   }
 ]

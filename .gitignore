@@ -5,7 +5,8 @@ working/
 .agents/
 vendor/
 
-# Auto-generated rolling backups and error logs
+# Auto-generated rolling backups, intermediate snapshots, and error logs
+backups/*_backup.pptm
 lakbay_data/backups/
 lakbay_data/error.log
 

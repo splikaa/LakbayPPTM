@@ -45,6 +45,12 @@ Public Function CreateReservationRecord(ByVal customerName As String, ByVal emai
     On Error GoTo ErrHandler
     modDataStorage.EnsureDataStoreInitialized
 
+    If Not modAuthentication.IsLoggedIn() Then
+        outError = "Please log in to create a booking or reservation."
+        modAuditLogs.WriteAuditLog "BOOKING_BLOCKED", "RESERVATION", category, "", "UNAUTHENTICATED", "Direct reservation creation blocked while logged out."
+        Exit Function
+    End If
+
     customerName = modUtilities.SingleLineText(customerName)
     email = Trim$(email)
     contactNo = Trim$(contactNo)
@@ -248,6 +254,7 @@ Public Sub ContinueGeneralReservationFromSlide38()
     Dim baseAmt As Double, feeAmt As Double
 
     On Error GoTo ErrHandler
+    If Not modRoles.RequireLoginForBooking("Booking Reservation") Then Exit Sub
     Set sl = modNavigation.GetSlideByTag(TAG_GENERAL_RES)
     If sl Is Nothing Then Exit Sub
 
@@ -286,7 +293,7 @@ Public Sub ContinueGeneralReservationFromSlide38()
     If Not modValidation.IsRequiredFilled(fName) Then MsgBox "Full name is required.", vbExclamation, APP_NAME: Exit Sub
     If Not modValidation.IsValidEmail(eMail) Then MsgBox "Please enter a valid email address.", vbExclamation, APP_NAME: Exit Sub
     If Not modValidation.IsValidContactNumber(cNo) Then MsgBox "Please enter a valid contact number.", vbExclamation, APP_NAME: Exit Sub
-    If Not modValidation.IsValidDateInput(resDate, True, parsedDt) Then MsgBox "Please enter a valid future reservation date (YYYY-MM-DD).", vbExclamation, APP_NAME: Exit Sub
+    If Not modValidation.IsValidDateInput(resDate, True, parsedDt) Then MsgBox "Select a valid reservation date today or in the future.", vbExclamation, APP_NAME: Exit Sub
     If guestCnt < 1 Or guestCnt > 50 Then MsgBox "Number of guests must be between 1 and 50.", vbExclamation, APP_NAME: Exit Sub
 
     baseAmt = 2500# * guestCnt
@@ -344,6 +351,7 @@ Public Sub ConfirmAndProceedFromUnifiedReview()
     Dim errMsg As String
 
     On Error GoTo ErrHandler
+    If Not modRoles.RequireLoginForBooking("Booking Confirmation") Then Exit Sub
     Set d = GetActiveDraft()
     If Len(modUtilities.SafeDictStr(d, "serviceTitle")) = 0 Then
         MsgBox "No booking draft is active. Please choose a package, hotel, flight, vessel, or reservation first.", vbExclamation, APP_NAME
@@ -375,8 +383,8 @@ Public Sub ConfirmAndProceedFromUnifiedReview()
     End If
 
     modPayments.SetActivePaymentReservation resRef
-    MsgBox "Reservation " & resRef & " has been saved with Booking Status: SUBMITTED and Payment Status: UNPAID." & vbCrLf & _
-           "Proceeding to the Online Payment Portal so you can submit a demonstration payment reference.", _
+    MsgBox "Reservation " & resRef & " saved (" & RES_SUBMITTED & ", " & PAY_UNPAID & ")." & vbCrLf & _
+           "Proceeding to the Online Payment Portal.", _
            vbInformation, APP_NAME
     modNavigation.GoToPage TAG_PAY_PORTAL
     Exit Sub
